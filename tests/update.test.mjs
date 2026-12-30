@@ -31,7 +31,7 @@ const groups = {
     check('package version', pkg.version === '9.0.0');
     check('tauri version', conf.version === '9.0.0');
     check('cargo version', /version\s*=\s*"9\.0\.0"/.test(cargo));
-    check('app version', version.includes("APP_VERSION = '9.0.0'") && version.includes("APP_BUILD = '20261230-1200'"));
+    check('app version', version.includes("APP_VERSION = '9.0.0'") && version.includes("APP_BUILD = '20261230-0315'"));
     check('update fallback build', updatePhp.includes("'build' => '',"));
   },
   rust: () => {

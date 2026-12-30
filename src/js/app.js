@@ -203,7 +203,11 @@ async function loadCloudConfig() {
     const raw = JSON.parse(await storage.getSetting('cloud_config_v1', '{}'));
     if (raw && typeof raw === 'object') Object.assign(cfg, raw);
   } catch (e) { /* configuration par defaut */ }
-  if (cfg.serverMode === 'beta' && (!cfg.url || cfg.url === 'https://arts-vivants.fr/jeux/MD8-Cloud')) {
+  const legacyOvhUrls = ['https://arts-vivants.fr/jeux/MD8-Cloud', 'https://arts-vivants.fr/MD8-Cloud'];
+  if (cfg.url && legacyOvhUrls.indexOf(cfg.url) !== -1) {
+    cfg.url = OVH_BETA_SERVER_URL;
+    await storage.setSetting('cloud_config_v1', JSON.stringify(cfg));
+  } else if (cfg.serverMode === 'beta' && !cfg.url) {
     cfg.url = OVH_BETA_SERVER_URL;
     await storage.setSetting('cloud_config_v1', JSON.stringify(cfg));
   }
@@ -1100,7 +1104,7 @@ function bindCloudEvents() {
   if (bannerExport) bannerExport.addEventListener('click', exportAllData);
 }
 
-const OVH_BETA_SERVER_URL = 'https://arts-vivants.fr/MD8-Cloud';
+const OVH_BETA_SERVER_URL = 'https://arts-vivants.fr/MD-Cloud';
 
 async function loadStorageConfig() {
   const cfg = { mode: 'local', provider: 'nextcloud', folderName: '', folderPath: '', nextcloudUrl: '', nextcloudUser: '', nextcloudPassword: '' };
@@ -1519,7 +1523,7 @@ async function deleteCustomFont(id) {
 
 const DEFAULT_UPDATE_URLS = [
   'https://fabiencloud.duckdns.org/MD8-Cloud',
-  'https://arts-vivants.fr/MD8-Cloud'
+  'https://arts-vivants.fr/MD-Cloud'
 ];
 
 function updateEndpoints() {

@@ -11,7 +11,7 @@ et console d'administration web.
 
 ## Installation
 
-1. Copier le dossier `server/` sur l'hébergement (par exemple `/MD8-Cloud/`).
+1. Copier le dossier `server/` sur l'hébergement (par exemple `/MD-Cloud/`).
 2. Créer une base MySQL et un utilisateur dédié.
 3. Copier `db.local.example.php` vers `db.local.php` et renseigner les accès.
 4. En ligne de commande, créer/mettre à jour les tables et le premier compte administrateur :
@@ -33,7 +33,7 @@ de passe.
 
 ## Console d'administration — `admin.php`
 
-Ouvrir `https://exemple.fr/MD8-Cloud/admin.php` et se connecter avec un compte `role=admin`.
+Ouvrir `https://exemple.fr/MD-Cloud/admin.php` et se connecter avec un compte `role=admin`.
 
 - **Santé des hôtes** : vérifie `health.php` de ce serveur et des hôtes déclarés dans `hosts.local.php`.
 - **Utilisateurs** : création, rôle admin/utilisateur, quota de stockage (1–2048 Mo, appliqué à la
@@ -117,8 +117,8 @@ et en envoie un nouveau. Pour une délivrabilité fiable, configurez un vrai SMT
 - Le `.htaccess` fourni refuse ces fichiers et les `.sql`/`.md` sous Apache ; sous nginx, ajouter :
 
 ```nginx
-location ~ ^/MD8-Cloud/.*\.(local\.php|local\.example\.php|sql|md)$ { deny all; }
-location ^~ /MD8-Cloud/backups/ { deny all; }
+location ~ ^/MD-Cloud/.*\.(local\.php|local\.example\.php|sql|md)$ { deny all; }
+location ^~ /MD-Cloud/backups/ { deny all; }
 ```
 
 - `install.php` refuse toute exécution web (CLI uniquement).
