@@ -69,6 +69,7 @@ const statusLeft = $('#statusLeft');
 const statusWords = $('#statusWords');
 const syncWrap = $('#syncWrap');
 const trashLink = $('#trashLink');
+const newFolderBtn = $('#newFolderBtn');
 const sidebarTrashView = $('#sidebarTrashView');
 const trashSidebarContent = $('#trashSidebarContent');
 const trashCenter = $('#trashCenter');
@@ -709,7 +710,7 @@ function renderSidebar() {
     const f = state.folders[fid];
     const docs = visibleDocsInFolder(fid);
     const open = !!state.folderOpen[fid];
-    foldersHtml += `<button type="button" class="folder-row${open ? '' : ' closed'}" data-folder="${esc(fid)}"><span class="twisty">${TWISTY}</span><span class="folder-name">${esc(f.name)}</span><span class="count">${docs.length}</span></button>`;
+    foldersHtml += `<div class="folder-line"><button type="button" class="folder-row${open ? '' : ' closed'}" data-folder="${esc(fid)}"><span class="twisty">${TWISTY}</span><span class="folder-name">${esc(f.name)}</span><span class="count">${docs.length}</span></button><button type="button" class="folder-more" data-folder-more="${esc(fid)}" aria-label="Actions du dossier" title="Actions du dossier">&#8943;</button></div>`;
     if (open) {
       if (!docs.length) foldersHtml += '<div class="folder-empty">Aucun document</div>';
       docs.forEach((d) => {
@@ -755,6 +756,13 @@ function openSidebarForSearch() {
 }
 
 sidebarList.addEventListener('click', (e) => {
+  const moreBtn = e.target.closest('[data-folder-more]');
+  if (moreBtn) {
+    const fid = moreBtn.dataset.folderMore;
+    const rect = moreBtn.getBoundingClientRect();
+    openContextMenu('folder', rect.left, rect.bottom + 4, { folderId: fid });
+    return;
+  }
   const docBtn = e.target.closest('[data-doc]');
   if (docBtn) { openDoc(docBtn.dataset.doc); return; }
   const folderBtn = e.target.closest('[data-folder]');
@@ -803,8 +811,8 @@ sidebarList.addEventListener('dblclick', (e) => {
     done = true;
     const newName = input.value.trim();
     if (save && newName && newName !== oldName) {
-      if (isDoc) { const d = state.docs[id]; if (d) d.title = newName; }
-      else { const f = state.folders[id]; if (f) f.name = newName; }
+      if (isDoc) renameDoc(id, newName);
+      else renameFolder(id, newName);
       renderSidebar();
       if (isDoc && id === state.docId) { titleEl.textContent = newName; renderPanelContent(); updateStatus(); }
       showToast(isDoc ? 'Document renomme' : 'Dossier renomme');
@@ -877,6 +885,7 @@ function endSideDrag(e, cancelled) {
 }
 
 sidebarList.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
   if (e.button !== 0 || state.size !== 'large' || sideDrag) return;
   if (e.target.closest('.rename-input')) return;
   const row = e.target.closest('.doc-row');
@@ -911,14 +920,14 @@ sidebarScrim.addEventListener('click', () => { state.drawerOpen = false; applyCh
 
 // Appui long (tactile / petit format) sur la liste
 attachLongPress(sidebarList, (target) => {
-  if (state.size !== 'small') return;
   const docBtn = target.closest('[data-doc]');
   const folderBtn = target.closest('[data-folder]');
   const tocBtn = target.closest('[data-heading]');
   if (docBtn) openSheet(sheetForContext('document', { docId: docBtn.dataset.doc }));
   else if (folderBtn) openSheet(sheetForContext('folder', { folderId: folderBtn.dataset.folder }));
   else if (tocBtn) openSheet(sheetForContext('toc', { heading: tocBtn.dataset.heading }));
-});
+  else openSheet(sheetForContext('empty'));
+}, { anyTouch: true });
 
 /* ============================================================
    Document : rendu, ouverture, vues
@@ -3358,23 +3367,20 @@ function setCaretAtEnd(el) {
   sel.addRange(range);
 }
 
-function attachLongPress(el, handler) {
+function attachLongPress(el, handler, opts = {}) {
   let timer = null, sx = 0, sy = 0, target = null;
   el.addEventListener('pointerdown', (e) => {
-    if (state.size !== 'small' || e.button !== 0) return;
+    const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (e.button !== 0) return;
+    if (state.size !== 'small' && !(opts.anyTouch && touch)) return;
     sx = e.clientX; sy = e.clientY; target = e.target;
-    clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
-      if (target && el.contains(target)) { try { handler(target, sx, sy); } catch (_) {} }
-    }, 520);
+      handler(target);
+    }, 800);
   });
-  const cancel = (e) => {
-    if (timer && (e.type !== 'pointermove' || Math.hypot(e.clientX - sx, e.clientY - sy) > 9)) {
-      clearTimeout(timer); timer = null;
-    }
-  };
-  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach((ev) => el.addEventListener(ev, cancel));
+  el.addEventListener('pointermove', () => clearTimeout(timer));
+  el.addEventListener('pointerup', () => clearTimeout(timer));
 }
 
 function openWordContext(target, x, y) {
@@ -4931,6 +4937,7 @@ document.addEventListener('click', (e) => {
    ============================================================ */
 $('#sidebarToggle').addEventListener('click', (e) => { e.stopPropagation(); toggleSidebar(); });
 trashLink.addEventListener('click', (e) => { e.stopPropagation(); openTrash(); });
+newFolderBtn.addEventListener('click', (e) => { e.stopPropagation(); newFolder(); });
 statusWords.addEventListener('click', (e) => { e.stopPropagation(); openPanel('analyse'); });
 $('#searchBtn').addEventListener('click', (e) => { e.stopPropagation(); openSidebarForSearch(); });
 $('#newBtn').addEventListener('click', (e) => { e.stopPropagation(); closeAllTransient(); runAction('new-doc'); });
@@ -5385,12 +5392,17 @@ function realConfirm(title, message, okLabel) {
     layer.addEventListener('mousedown', function (e) { if (e.target === layer) finish(false); });
   });
 }
-async function renameDoc(docId) {
+async function renameDoc(docId, newTitle) {
   const d = state.docs[docId];
   if (!d) return;
-  const next = await realPrompt('Renommer le document', '', d.title || 'Sans titre', 'Renommer');
-  if (next === null) return;
-  const t = String(next).trim();
+  let t;
+  if (newTitle !== undefined) {
+    t = String(newTitle).trim();
+  } else {
+    const next = await realPrompt('Renommer le document', '', d.title || 'Sans titre', 'Renommer');
+    if (next === null) return;
+    t = String(next).trim();
+  }
   if (!t) return;
   d.title = t;
   d.updatedAt = Date.now();
@@ -5414,12 +5426,17 @@ async function newFolder(parentFolder) {
   renderSidebar();
   showToast('Dossier créé : ' + path);
 }
-async function renameFolder(folderId) {
+async function renameFolder(folderId, newTitle) {
   const oldPath = normPath(folderId);
   const f = state.folders[oldPath];
   if (!f) return;
-  const answer = await realPrompt('Renommer le dossier', '', oldPath, 'Renommer');
-  if (answer === null) return;
+  let answer;
+  if (newTitle !== undefined) {
+    answer = newTitle;
+  } else {
+    answer = await realPrompt('Renommer le dossier', '', oldPath, 'Renommer');
+    if (answer === null) return;
+  }
   const name = normPath(answer).replace(/\//g, ' ');
   if (!name) return;
   const parent = folderParentPath(oldPath);
