@@ -44,6 +44,28 @@ if ($review['expires_at'] !== null && strtotime((string) $review['expires_at']) 
 
 $reviewId = (int) $review['id'];
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && (($_GET['action'] ?? '') === 'comments')) {
+    md8_apply_cors();
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $stmt = $pdo->prepare('SELECT id, author, quote, message, proposal, resolved, created_at FROM md8_review_comments WHERE review_id = ? ORDER BY created_at ASC, id ASC');
+    $stmt->execute([$reviewId]);
+    $out = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $out[] = [
+            'id' => (int) $row['id'],
+            'author' => (string) ($row['author'] ?? ''),
+            'quote' => (string) ($row['quote'] ?? ''),
+            'message' => (string) ($row['message'] ?? ''),
+            'proposal' => (string) ($row['proposal'] ?? ''),
+            'resolved' => (bool) $row['resolved'],
+            'createdAt' => strtotime((string) $row['created_at']) ?: time(),
+        ];
+    }
+    echo json_encode(['ok' => true, 'comments' => $out], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (($_GET['action'] ?? '') === 'comment')) {
     md8_apply_cors();
     header('Content-Type: application/json; charset=utf-8');
@@ -124,6 +146,7 @@ $payload = [
     'images' => $images,
     'comments' => $comments,
     'actionUrl' => 'review.php?t=' . rawurlencode($token) . '&action=comment',
+    'commentsUrl' => 'review.php?t=' . rawurlencode($token) . '&action=comments',
     'createdAt' => strtotime((string) $review['created_at']) ?: time(),
     'expiresAt' => $review['expires_at'] ? (strtotime((string) $review['expires_at']) ?: null) : null,
 ];
@@ -142,7 +165,7 @@ header('X-Content-Type-Options: nosniff');
 </head>
 <body>
 <header class="review-head">
-  <p class="kicker">Relecture web · ScribeMD 8</p>
+  <p class="kicker">Relecture web · ScribeMD 9</p>
   <h1><?= rv_h($payload['title']) ?></h1>
   <p class="meta">Relecture demandée à <strong><?= rv_h($payload['reviewer']) ?></strong> · contenu en lecture seule, commentaires enregistrés sur le serveur<?php if ($payload['expiresAt']): ?> · lien valable jusqu’au <?= rv_h(date('d/m/Y', $payload['expiresAt'])) ?><?php endif; ?></p>
 </header>

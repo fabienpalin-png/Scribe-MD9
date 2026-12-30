@@ -1,4 +1,9 @@
-# ScribeMD 8 — prototype bureau
+# ScribeMD 9 - prototype bureau
+
+> Version 9.0.0 — interface MD9 (barre du haut, titre dans la page, barre d'état, menu 3 groupes,
+> thème clair/sombre, feuille `src/md9.css`), socle fonctionnel MD8 conservé. Ajouts par clic droit
+> (documents, dossiers, fichiers) et **lien public de relecture par document** (lecture seule,
+> commentaires du relecteur récupérés dans l'application) à la place de l'ancien lien de partage.
 
 Version 8, construite **du bureau vers le cloud** : application locale-first (SQLite), utilisable
 sans compte et sans réseau, avec un socle d'interface réutilisable pour la future version cloud.

@@ -1,17 +1,17 @@
 // ScribeMD 8 - raccourcis clavier modifiables (logique pure, testable sous Node).
 
 export const SHORTCUT_DEFS = [
-  { id: 'source', label: 'Code Markdown brut', defaultCombo: 'Ctrl+Shift+M' },
+  { id: 'source', label: 'Vue du code Markdown', defaultCombo: 'Ctrl+E' },
   { id: 'settings', label: 'Paramètres', defaultCombo: 'Ctrl+,' },
   { id: 'palette', label: 'Palette de commandes', defaultCombo: 'Ctrl+K' },
   { id: 'docs', label: 'Basculer de document', defaultCombo: 'Ctrl+P' },
   { id: 'save', label: 'Enregistrer', defaultCombo: 'Ctrl+S' },
-  { id: 'export', label: 'Exporter (choisir le format)', defaultCombo: 'Ctrl+E' },
+  { id: 'export', label: 'Exporter (choisir le format)', defaultCombo: 'Ctrl+Shift+E' },
   { id: 'new-doc', label: 'Nouveau document', defaultCombo: 'Ctrl+N' },
   { id: 'reading', label: 'Mode lecture', defaultCombo: 'Ctrl+L' },
   { id: 'dictionary', label: 'Dictionnaire', defaultCombo: 'Ctrl+Shift+D' },
   { id: 'find', label: 'Rechercher (Stats)', defaultCombo: 'Ctrl+F' },
-  { id: 'history', label: 'Historique des versions', defaultCombo: 'Ctrl+H' },
+  { id: 'history', label: 'Historique des versions', defaultCombo: '' },
   { id: 'proof', label: 'Relecteur', defaultCombo: 'Ctrl+R' },
   { id: 'help', label: 'Aide', defaultCombo: 'F1' },
   { id: 'fullscreen', label: 'Plein écran', defaultCombo: 'F11' }

@@ -25,7 +25,7 @@ check('doc en corbeille ignore', mediaLockedBy('image', 'img_only_trash', table)
 check('media non reference libre', mediaLockedBy('image', 'img_2', table).length === 0 && mediaLockedBy('file', 'file_2', table).length === 0);
 check('markdown vide', mediaRefsInMarkdown('').images.length === 0 && mediaRefsInMarkdown(null).files.length === 0);
 check('pas de collision entre types', mediaLockedBy('image', 'file_1', table).length === 0 && mediaLockedBy('file', 'img_1', table).length === 0);
-check('import module', app.includes("from './media-lock.js?v=8.0.3i'"));
+check('import module', app.includes("from './media-lock.js?v=9.0.0'"));
 check('calcul des references', app.includes('async function loadMediaReferences()'));
 check('garde image', app.includes("mediaLockedBy('image', id, await loadMediaReferences())"));
 check('garde fichier', app.includes("mediaLockedBy('file', id, await loadMediaReferences())"));

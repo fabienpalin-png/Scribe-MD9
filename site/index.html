@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ScribeMD 8 — Écrire, simplement</title>
-  <meta name="description" content="ScribeMD 8 : éditeur Markdown local-first, hors ligne, avec synchronisation cloud optionnelle. Vos écrits restent sur votre appareil.">
+  <title>ScribeMD 9 — Écrire, simplement</title>
+  <meta name="description" content="ScribeMD 9 : éditeur Markdown local-first, hors ligne, avec synchronisation cloud optionnelle. Vos écrits restent sur votre appareil.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2324201a'/%3E%3Cpath d='M9 10.5h14M9 15.5h10M9 20.5h12' stroke='%23f8f4ec' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='21' r='2.4' fill='%23c9784f'/%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,17 +13,19 @@
   <link rel="apple-touch-icon" sizes="192x192" href="icons/pwa-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="icons/pwa-512.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=9.0.0">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#top" aria-label="ScribeMD 8">
+    <a class="brand" href="#top" aria-label="ScribeMD 9">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#24201a"/><path d="M9 10.5h14M9 15.5h10M9 20.5h12" stroke="#f8f4ec" stroke-width="1.9" stroke-linecap="round"/><circle cx="23.5" cy="21" r="2.4" fill="#c9784f"/></svg>
-      <span>ScribeMD <em>8</em></span>
+      <span>ScribeMD <em>9</em></span>
     </a>
     <nav class="top-nav" aria-label="Navigation">
       <a href="#fonctions">Fonctions</a>
+      <a href="fonctions.html">Fonctions détaillées</a>
       <a href="#telecharger">Télécharger</a>
+      <a href="#github">GitHub</a>
       <a href="#acces">Accès de test</a>
       <a class="btn btn-small" id="top-open-app" href="#" target="_blank" rel="noopener">Ouvrir l’application</a>
     </nav>
@@ -34,10 +36,11 @@
       <div class="hero-copy">
         <p class="eyebrow">Édition · Markdown · Local-first</p>
         <h1>Écrire sans être perturbé,<br><em>vos textes restent à vous.</em></h1>
-        <p class="lead">ScribeMD 8 est un éditeur Markdown sobre et puissant : il s’ouvre directement sur votre dernier document, fonctionne hors ligne, et ne vous impose ni compte ni réseau. La synchronisation cloud est là quand vous la décidez.</p>
+        <p class="lead">ScribeMD 9 est un éditeur Markdown sobre et puissant : il s’ouvre directement sur votre dernier document, fonctionne hors ligne, et ne vous impose ni compte ni réseau. La synchronisation cloud est là quand vous la décidez.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" id="hero-open-app" href="#" target="_blank" rel="noopener">Ouvrir l’application web</a>
-          <a class="btn" href="#telecharger">Télécharger la version bureau</a>
+          <a class="btn" id="hero-download" href="#telecharger">Télécharger la version bureau</a>
+          <a class="btn btn-github" href="https://github.com/fabienpalin-png/Sribe-MD8" target="_blank" rel="noopener">Code source sur GitHub</a>
         </div>
         <p class="hero-note">Version publiée : <strong id="latest-version">—</strong> <span id="latest-notes"></span></p>
       </div>
@@ -62,8 +65,15 @@
     </section>
 
     <section class="downloads" id="telecharger">
-      <h2>Télécharger ScribeMD 8</h2>
+      <h2>Télécharger ScribeMD 9</h2>
       <p class="section-sub">La version web s’ouvre dans le navigateur. Les applications de bureau et mobiles sont publiées progressivement. En attendant les applications natives, <strong>l’application web s’installe comme une application mobile</strong> sur Android et iOS.</p>
+      <div class="version-selector">
+        <label for="version-choix">Version :</label>
+        <select id="version-choix" aria-label="Choisir la version à télécharger">
+          <option value="">Sélectionner</option>
+        </select>
+        <span id="version-texte" class="muted"></span>
+      </div>
       <div class="grid download-grid">
         <article class="download-card">
           <div class="platform">Web</div>
@@ -76,33 +86,60 @@
           <h3>Application bureau</h3>
           <p>SQLite local, fichiers .md liés au disque, mode hors ligne complet.</p>
           <a class="btn" data-download="windows" href="#">Bientôt disponible</a>
+          <span class="dl-version hidden" aria-hidden="true"></span>
         </article>
         <article class="download-card">
           <div class="platform">macOS</div>
           <h3>Application bureau</h3>
           <p>Même expérience local-first, compilation à venir.</p>
           <a class="btn" data-download="macos" href="#">Bientôt disponible</a>
+          <span class="dl-version hidden" aria-hidden="true"></span>
         </article>
         <article class="download-card">
           <div class="platform">Linux</div>
           <h3>Application bureau</h3>
           <p>Paquet desktop à paraître.</p>
           <a class="btn" data-download="linux" href="#">Bientôt disponible</a>
+          <span class="dl-version hidden" aria-hidden="true"></span>
         </article>
         <article class="download-card">
           <div class="platform">Android</div>
           <h3>Application mobile</h3>
           <p><svg class="pwa-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v8m0 0l-3-3m3 3l3-3M4 14v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> <strong>Installez l’application web</strong> : ouvrez l’app dans Chrome, appuyez sur ⋮ &gt; « Installer l’application ». Application native à venir.</p>
           <a class="btn btn-primary" id="download-android-pwa" href="#" target="_blank" rel="noopener">Ouvrir → Installer</a>
+          <span class="dl-version hidden" aria-hidden="true"></span>
         </article>
         <article class="download-card">
           <div class="platform">iOS / iPadOS</div>
           <h3>Application mobile</h3>
-          <p><svg class="pwa-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v8m0 0l-3-3m3 3l3-3M4 14v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> <strong>Installez l’application web</strong> : ouvrez l’app dans Safari, tapez Partager &gt; « Sur l’écran d’accueil ». Application native à venir.</p>
+          <p><svg class="pwa-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v8m0 0l-3-3m3 3l3-3M4 14v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> <strong>Installez l’application web</strong> : ouvrez l’app dans Safari, tapez <kbd style="display:inline;padding:1px 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;background:var(--paper)">Partager</kbd> &gt; « Sur l’écran d’accueil ». Application native à venir.</p>
           <a class="btn btn-primary" id="download-ios-pwa" href="#" target="_blank" rel="noopener">Ouvrir → Installer</a>
+          <span class="dl-version hidden" aria-hidden="true"></span>
         </article>
       </div>
       <p class="mirror">Hôte de secours : <a id="pi-link" href="#">Pi</a></p>
+    </section>
+
+    <section class="github" id="github">
+      <div class="github-card">
+        <div class="github-copy">
+          <p class="eyebrow">Code ouvert · suivi public</p>
+          <h2>Le projet est sur GitHub</h2>
+          <p>Le code source de ScribeMD est publié sur GitHub : consultez les commits, les versions publiées, signalez un problème ou suivez l’avancement. Chaque livraison est versionnée et traçable.</p>
+          <div class="github-actions">
+            <a class="btn btn-github" href="https://github.com/fabienpalin-png/Sribe-MD8" target="_blank" rel="noopener">Voir le dépôt GitHub</a>
+            <a class="btn" href="https://github.com/fabienpalin-png/Sribe-MD8/commits/main" target="_blank" rel="noopener">Derniers commits</a>
+            <a class="btn" href="https://github.com/fabienpalin-png/Sribe-MD8/issues" target="_blank" rel="noopener">Signaler un problème</a>
+          </div>
+        </div>
+        <div class="github-meta" aria-live="polite">
+          <div class="github-row"><span>Dépôt</span><strong>fabienpalin-png/Sribe-MD8</strong></div>
+          <div class="github-row"><span>Branche</span><strong id="gh-branch">main</strong></div>
+          <div class="github-row"><span>Étoiles</span><strong id="gh-stars">—</strong></div>
+          <div class="github-row"><span>Dernière activité</span><strong id="gh-updated">—</strong></div>
+          <a class="github-link" href="https://github.com/fabienpalin-png/Sribe-MD8" target="_blank" rel="noopener">github.com/fabienpalin-png/Sribe-MD8 ↗</a>
+        </div>
+      </div>
     </section>
 
     <section class="access" id="acces">
@@ -133,11 +170,11 @@
   </main>
 
   <footer class="foot">
-    <span>ScribeMD 8 · version 8.0 · local-first</span>
-    <span><a href="#fonctions">Fonctions</a> · <a href="#telecharger">Télécharger</a> · <a href="#acces">Accès de test</a></span>
+    <span>ScribeMD 9 · version 9.0.0 · local-first</span>
+    <span><a href="#fonctions">Fonctions</a> · <a href="fonctions.html">Fonctions détaillées</a> · <a href="#telecharger">Télécharger</a> · <a href="#github">GitHub</a> · <a href="#acces">Accès de test</a></span>
   </footer>
 
-  <script src="config.js"></script>
-  <script src="site.js"></script>
+  <script src="config.js?v=9.0.0"></script>
+  <script src="site.js?v=9.0.0"></script>
 </body>
 </html>

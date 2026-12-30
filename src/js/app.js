@@ -1,4 +1,4 @@
-// ScribeMD 8 - application bureau prototype (vanilla ES modules).
+// ScribeMD 9 - application bureau prototype (vanilla ES modules).
 // Demarrage direct sur le dernier document, Markdown vivant, stockage local.
 
 import {
@@ -6,18 +6,18 @@ import {
   detectPrefixTransform, tocFromBlocks, countWords, escapeHtml,
   parseImageMarkdown, formatImageMarkdown, parseTableMarkdown, formatTableMarkdown,
   headingAnchors
-} from './markdown.js?v=8.0.3i';
-import { storage, newId } from './storage.js?v=8.0.3i';
-import { diffTexts } from './diff.js?v=8.0.3i';
-import { buildZip, dataUrlToBytes } from './zip.js?v=8.0.3i';
-import { markdownToHtml, markdownToRtf, markdownToLatex, markdownToDocx, markdownToOdt, markdownToPdf, markdownToEpub, importDocument } from './convert.js?v=8.0.3i';
-import { SHORTCUT_DEFS, DEFAULT_SHORTCUTS, comboFromKeyEvent, formatShortcutCombo, mergeShortcuts, findShortcutConflict, actionForCombo } from './shortcuts.js?v=8.0.3i';
-import { normalizeServerUrl, normalizeWorkspace, createCloudClient } from './cloud.js?v=8.0.3i';
-import { deviceLabelFromUserAgent, formatDeviceDate } from './cloud-auth.js?v=8.0.3i';
-import { APP_VERSION, APP_BUILD } from './version.js?v=8.0.3i';
-import { computeStatistics, formatDecimal, escapeRegExp, countWordOccurrences } from './stats.js?v=8.0.3i';
-import { predictCompletions, predictNextWords, currentWordContext, setDictionary, isDictionaryLoaded, isDictionaryWord } from './prediction.js?v=8.0.3i';
-import { collectMediaReferences, mediaLockedBy } from './media-lock.js?v=8.0.3i';
+} from './markdown.js?v=9.0.0';
+import { storage, newId } from './storage.js?v=9.0.0';
+import { diffTexts } from './diff.js?v=9.0.0';
+import { buildZip, dataUrlToBytes } from './zip.js?v=9.0.0';
+import { markdownToHtml, markdownToRtf, markdownToLatex, markdownToDocx, markdownToOdt, markdownToPdf, markdownToEpub, importDocument } from './convert.js?v=9.0.0';
+import { SHORTCUT_DEFS, DEFAULT_SHORTCUTS, comboFromKeyEvent, formatShortcutCombo, mergeShortcuts, findShortcutConflict, actionForCombo } from './shortcuts.js?v=9.0.0';
+import { normalizeServerUrl, normalizeWorkspace, createCloudClient } from './cloud.js?v=9.0.0';
+import { deviceLabelFromUserAgent, formatDeviceDate } from './cloud-auth.js?v=9.0.0';
+import { APP_VERSION, APP_BUILD } from './version.js?v=9.0.0';
+import { computeStatistics, formatDecimal, escapeRegExp, countWordOccurrences } from './stats.js?v=9.0.0';
+import { predictCompletions, predictNextWords, currentWordContext, setDictionary, isDictionaryLoaded, isDictionaryWord } from './prediction.js?v=9.0.0';
+import { collectMediaReferences, mediaLockedBy } from './media-lock.js?v=9.0.0';
 
 const $ = function (id) { return document.getElementById(id); };
 
@@ -29,17 +29,17 @@ const state = {
   trashView: false,
   settings: {
     autosave: true,
-    font: 'serif',
-    size: 18,
-    lh: 182,
-    width: 41,
+    font: 'sans',
+    size: 17,
+    lh: 175,
+    width: 42,
     theme: 'light',
     panels: true,
     prediction: true,
     readingPages: false,
     recenterCursor: false,
-    sideWidth: 218,
-    tocWidth: 232
+    sideWidth: 304,
+    tocWidth: 384
   },
   panelSide: true,
   panelToc: true,
@@ -825,7 +825,7 @@ async function cloudDisconnect(options) {
 
 function showCloudInstallHelp() {
   infoDialog('Installer l’API sur un serveur personnel',
-    'Déployez le dossier server/ de ScribeMD 8 sur un hébergement PHP 8.1+ avec MySQL : copiez db.local.example.php vers db.local.php, lancez « php install.php email motdepasse » en ligne de commande, puis ouvrez admin.php pour la console d’administration. Indiquez ensuite l’adresse publique du dossier dans « Adresse du serveur » ci-dessus. Le guide complet se trouve dans server/README.md.');
+    'Déployez le dossier server/ de ScribeMD 9 sur un hébergement PHP 8.1+ avec MySQL : copiez db.local.example.php vers db.local.php, lancez « php install.php email motdepasse » en ligne de commande, puis ouvrez admin.php pour la console d’administration. Indiquez ensuite l’adresse publique du dossier dans « Adresse du serveur » ci-dessus. Le guide complet se trouve dans server/README.md.');
 }
 
 async function changeCloudServerMode() {
@@ -1226,10 +1226,10 @@ async function loadSettings() {
   const s = state.settings;
   s.autosave = (await storage.getSetting('ui_autosave', 'true')) !== 'false';
   s.liveMd = (await storage.getSetting('ui_liveMd', 'true')) !== 'false';
-  s.font = await storage.getSetting('ui_font', 'serif');
-  s.size = parseInt(await storage.getSetting('ui_size', '18'), 10) || 18;
-  s.lh = parseInt(await storage.getSetting('ui_lh', '182'), 10) || 182;
-  s.width = parseInt(await storage.getSetting('ui_width', '41'), 10) || 41;
+  s.font = await storage.getSetting('ui_font', 'sans');
+  s.size = parseInt(await storage.getSetting('ui_size', '17'), 10) || 17;
+  s.lh = parseInt(await storage.getSetting('ui_lh', '175'), 10) || 175;
+  s.width = parseInt(await storage.getSetting('ui_width', '42'), 10) || 42;
   s.theme = await storage.getSetting('ui_theme', 'light');
   s.panels = (await storage.getSetting('ui_panels', 'true')) !== 'false';
   s.prediction = (await storage.getSetting('ui_prediction', 'true')) !== 'false';
@@ -1237,8 +1237,8 @@ async function loadSettings() {
   s.recenterCursor = (await storage.getSetting('ui_recenterCursor', 'false')) === 'true';
   state.readingPagesEnabled = s.readingPages;
   state.excludeStopwords = (await storage.getSetting('ui_stats_stopwords', 'true')) !== 'false';
-  s.sideWidth = parseInt(await storage.getSetting('ui_sideWidth', '218'), 10) || 218;
-  s.tocWidth = parseInt(await storage.getSetting('ui_tocWidth', '232'), 10) || 232;
+  s.sideWidth = parseInt(await storage.getSetting('ui_sideWidth', '304'), 10) || 304;
+  s.tocWidth = parseInt(await storage.getSetting('ui_tocWidth', '384'), 10) || 384;
   state.panelSide = (await storage.getSetting('ui_panelSide', s.panels ? 'true' : 'false')) === 'true';
   state.panelToc = (await storage.getSetting('ui_panelToc', s.panels ? 'true' : 'false')) === 'true';
   try { state.docFolders = JSON.parse(await storage.getSetting('doc_folders_v1', '{}')) || {}; } catch (e) { state.docFolders = {}; }
@@ -1811,10 +1811,10 @@ function applySettings() {
   if (state.view === 'reading' && state.readingPagesEnabled) scheduleReadingPagesRebuild();
 }
 
-const PANEL_SIDE_MIN = 160;
-const PANEL_SIDE_MAX = 380;
-const PANEL_TOC_MIN = 170;
-const PANEL_TOC_MAX = 520;
+const PANEL_SIDE_MIN = 240;
+const PANEL_SIDE_MAX = 460;
+const PANEL_TOC_MIN = 320;
+const PANEL_TOC_MAX = 640;
 const PANEL_CENTER_MIN = 260;
 
 function clampPanelWidth(value, min, max) {
@@ -1836,8 +1836,8 @@ function layoutMetrics() {
   const drawer = $('settings-drawer');
   const drawerWidth = settingsOpen ? ((drawer && drawer.offsetWidth) || 344) : 0;
   const total = layout.clientWidth || 0;
-  let side = clampPanelWidth(state.settings.sideWidth || 218, PANEL_SIDE_MIN, PANEL_SIDE_MAX);
-  const tocBase = clampPanelWidth(state.settings.tocWidth || 232, PANEL_TOC_MIN, PANEL_TOC_MAX);
+  let side = clampPanelWidth(state.settings.sideWidth || 304, PANEL_SIDE_MIN, PANEL_SIDE_MAX);
+  const tocBase = clampPanelWidth(state.settings.tocWidth || 384, PANEL_TOC_MIN, PANEL_TOC_MAX);
   let toc = Math.max(tocBase, minTocWidthForMode());
   if (total > 0) {
     const sideVisible = state.panelSide;
@@ -1903,6 +1903,12 @@ function applyPanels() {
     layout.classList.toggle('no-toc', !state.panelToc);
   }
   applyPanelWidths();
+  const m9Review = $('m9-review-btn');
+  if (m9Review) {
+    const pressed = state.panelToc && state.rightPanelTab === 'proof' && !state.contextPanel;
+    m9Review.classList.toggle('is-active', pressed);
+    m9Review.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  }
 }
 
 function startPanelResize(which, event) {
@@ -2216,71 +2222,272 @@ async function moveDocFolderTo(oldPath, newParent) {
   renderDocSwitcher();
 }
 
-const SHARE_LINK_STORAGE_KEY = 'doc_share_links_v1';
+const REVIEW_LINKS_STORAGE_KEY = 'doc_review_links_v1';
 
-async function shareTokenForDoc(docId) {
-  let map = {};
-  try { map = JSON.parse(await storage.getSetting(SHARE_LINK_STORAGE_KEY, '{}')) || {}; } catch (e) { map = {}; }
-  if (!map[docId]) {
-    const bytes = new Uint8Array(12);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
-    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    map[docId] = Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-    await storage.setSetting(SHARE_LINK_STORAGE_KEY, JSON.stringify(map));
-  }
-  return map[docId];
+async function getReviewLinksMap() {
+  try {
+    const map = JSON.parse(await storage.getSetting(REVIEW_LINKS_STORAGE_KEY, '{}'));
+    return map && typeof map === 'object' ? map : {};
+  } catch (e) { return {}; }
 }
 
-async function buildDocShareLink(docId) {
-  const token = await shareTokenForDoc(docId);
+async function getReviewLinkEntry(docId) {
+  const map = await getReviewLinksMap();
+  return map[docId] || null;
+}
+
+async function setReviewLinkEntry(docId, entry) {
+  const map = await getReviewLinksMap();
+  if (entry) map[docId] = entry; else delete map[docId];
+  await storage.setSetting(REVIEW_LINKS_STORAGE_KEY, JSON.stringify(map));
+}
+
+function reviewServerReady() {
   const cfg = state.cloudConfig || {};
-  if (cfg.url) {
-    return normalizeServerUrl(cfg.url) + '/share.php?doc=' + encodeURIComponent(docId) + '&t=' + encodeURIComponent(token);
-  }
-  const base = window.location.href.split('#')[0];
-  return base + '?partage=' + encodeURIComponent(docId) + '&t=' + encodeURIComponent(token);
+  return Boolean(cfg.url && cfg.token);
 }
 
-async function openShareLinkDialog(docId) {
-  const doc = state.docs.find(function (d) { return d.id === docId; }) || await storage.loadDoc(docId);
+async function reviewApiAction(action, payload) {
+  const cfg = state.cloudConfig || {};
+  if (!cfg.url || !cfg.token) throw new Error('Serveur cloud non connect?.');
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(function () { if (controller) controller.abort(); }, 8000);
+  try {
+    const response = await fetch(normalizeServerUrl(cfg.url) + '/md8_review_api.php?action=' + encodeURIComponent(action), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: 'Bearer ' + cfg.token
+      },
+      body: JSON.stringify(payload || {})
+    });
+    const data = await response.json().catch(function () { return null; });
+    if (!response.ok || !data || !data.ok) {
+      throw new Error((data && (data.error || data.message)) || ('HTTP ' + response.status));
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function collectReviewPayloadForDoc(doc, reviewerName, includeComments) {
+  const title = (doc && doc.title) || 'Sans titre';
+  const markdown = String((doc && doc.markdown) || '');
+  await ensureImagesLoaded();
+  const images = {};
+  const ids = documentImageIds(markdown);
+  for (let i = 0; i < ids.length; i++) {
+    try {
+      const full = await storage.getImage(ids[i]);
+      if (full && full.data) images[ids[i]] = full.data;
+    } catch (e) { /* image ignoree */ }
+  }
+  let comments = [];
+  if (includeComments) {
+    const list = (state.current && doc && state.current.id === doc.id) ? state.docComments : await loadDocComments(doc.id);
+    comments = (list || []).map(function (comment) {
+      return {
+        quote: comment.quote || '',
+        message: comment.message || '',
+        proposal: comment.proposal || '',
+        resolved: Boolean(comment.resolved),
+        createdAt: comment.createdAt || 0,
+        author: comment.author || 'Auteur du document'
+      };
+    });
+  }
+  return {
+    app: 'ScribeMD 9',
+    type: 'review',
+    version: 3,
+    docId: doc ? doc.id : '',
+    title: title,
+    reviewer: String(reviewerName || '').trim() || 'Lecteur',
+    createdAt: Date.now(),
+    markdown: markdown,
+    images: images,
+    comments: comments
+  };
+}
+
+async function pushHostedReviewUpdate(docId) {
+  const entry = await getReviewLinkEntry(docId);
+  if (!entry || !entry.hosted || !entry.token) return false;
+  if (!reviewServerReady()) return false;
+  const doc = (state.current && state.current.id === docId) ? await storage.loadDoc(docId) : await storage.loadDoc(docId);
+  if (!doc) return false;
+  const payload = await collectReviewPayloadForDoc(doc, entry.reviewer || 'Lecteur', false);
+  await reviewApiAction('update', {
+    token: entry.token,
+    title: payload.title,
+    markdown: payload.markdown,
+    images: payload.images,
+    reviewer: payload.reviewer
+  });
+  return true;
+}
+
+let reviewLinkUpdateTimer = null;
+function scheduleReviewLinkUpdate() {
+  if (!state.current) return;
+  const docId = state.current.id;
+  clearTimeout(reviewLinkUpdateTimer);
+  reviewLinkUpdateTimer = setTimeout(function () {
+    pushHostedReviewUpdate(docId).catch(function () { /* lien non mis a jour */ });
+  }, 2500);
+}
+
+async function syncHostedReviewComments(docId) {
+  if (!docId) return;
+  const entry = await getReviewLinkEntry(docId);
+  if (!entry || !entry.hosted || !entry.token || entry.closed) return;
+  if (!reviewServerReady()) return;
+  let data;
+  try { data = await reviewApiAction('comments', { token: entry.token }); } catch (e) { return; }
+  if (!data || !Array.isArray(data.comments)) return;
+  const isCurrent = Boolean(state.current && state.current.id === docId);
+  const current = isCurrent ? state.docComments : await loadDocComments(docId);
+  let changed = false;
+  data.comments.forEach(function (c) {
+    const rid = 'r_' + c.id;
+    let local = current.find(function (x) { return x && (x.id === rid || x.remoteId === c.id); });
+    if (!local) {
+      current.push({
+        id: rid,
+        remoteId: c.id,
+        quote: String(c.quote || ''),
+        message: String(c.message || ''),
+        proposal: String(c.proposal || ''),
+        resolved: Boolean(c.resolved),
+        createdAt: (Number(c.createdAt) || Math.floor(Date.now() / 1000)) * 1000,
+        author: String(c.author || 'Relecteur'),
+        source: 'review'
+      });
+      changed = true;
+    } else if (!local.remoteId) {
+      local.remoteId = c.id;
+      changed = true;
+    }
+  });
+  if (!changed) return;
+  await storage.setSetting('doc_comments_' + docId, JSON.stringify(current));
+  if (isCurrent) {
+    state.docComments = current;
+    updateProofTabCounts();
+    if (state.rightPanelTab === 'proof' && state.proofTab === 'comments') renderCommentsPanel();
+    applyCommentHighlights();
+  }
+}
+
+async function openReviewLinkDialog(docId) {
+  const targetId = docId || (state.current && state.current.id);
+  if (!targetId) return;
+  let doc = state.docs.find(function (d) { return d.id === targetId; });
+  if (!doc) doc = await storage.loadDoc(targetId);
   if (!doc) return;
-  const link = await buildDocShareLink(docId);
-  const cfg = state.cloudConfig || {};
-  const note = cfg.url
-    ? 'Lien cloud unique pour « ' + (doc.title || 'Sans titre') + ' » (serveur : ' + cfg.url + ').'
-    : 'Lien unique pour « ' + (doc.title || 'Sans titre') + ' ». Connectez un serveur dans Paramètres pour obtenir un lien cloud partageable.';
+  await flushSave();
+  let entry = await getReviewLinkEntry(targetId);
+  let notice = '';
+  if (!entry) {
+    const reviewerInput = await promptDialog('Lien de relecture public', 'Nom du relecteur (il pourra lire le document sans le modifier et ajouter des commentaires) :', '', 'Cr?er le lien');
+    if (reviewerInput === null) return;
+    const reviewer = String(reviewerInput || '').trim();
+    if (!reviewer) {
+      await infoDialog('Nom requis', 'Indiquez le nom du relecteur pour cr?er le lien public.');
+      return;
+    }
+    let link = null;
+    let hosted = false;
+    let serverError = '';
+    if (reviewServerReady()) {
+      try {
+        const payload = await collectReviewPayloadForDoc(doc, reviewer, false);
+        const created = await reviewApiAction('create', payload);
+        if (created && created.url) { link = created.url; hosted = true; entry = { hosted: true, token: created.token || '', url: created.url, reviewer: reviewer, createdAt: Date.now(), closed: false }; }
+      } catch (error) {
+        serverError = String(error && error.message ? error.message : error);
+      }
+    }
+    if (!link) {
+      const payload = await collectReviewPayloadForDoc(doc, reviewer, true);
+      link = encodeStaticReviewLink(payload);
+      entry = { hosted: false, token: '', url: link, reviewer: reviewer, createdAt: Date.now(), closed: false };
+      notice = 'Serveur cloud non connect? ou indisponible' + (serverError ? ' (' + escapeHtml(serverError) + ')' : '') + ' : lien de relecture autonome (commentaires conserv?s dans le navigateur du relecteur).';
+    }
+    await setReviewLinkEntry(targetId, entry);
+  }
+  const link = entry.url;
+  const hosted = Boolean(entry.hosted && entry.token);
+  const note = (hosted
+    ? 'Lien public de relecture h?berg? : le relecteur lit le document sans pouvoir le modifier et ajoute des commentaires, r?cup?r?s ici automatiquement.'
+    : 'Lien public de relecture autonome : lecture seule, commentaires ajout?s par le relecteur dans son navigateur.') +
+    ' Document : <strong>' + escapeHtml(doc.title || 'Sans titre') + '</strong> ? relecteur : <strong>' + escapeHtml(entry.reviewer || 'Lecteur') + '</strong>.' +
+    (entry.closed ? ' <strong>Lien coup?.</strong>' : '') + (notice ? ' ' + notice : '');
   const card = showModal(
-    '<h2>Lien de partage</h2>' +
-    '<p>' + escapeHtml(note) + '</p>' +
-    '<input class="modal-input" id="share-link-input" type="text" readonly value="' + escapeHtml(link) + '">' +
-    '<p class="tool-status" id="share-link-status"></p>' +
+    '<h2>Lien de relecture public</h2>' +
+    '<p>' + note + '</p>' +
+    '<input class="modal-input" id="review-link-input" type="text" readonly value="' + escapeHtml(link) + '">' +
+    '<p class="tool-status" id="review-link-status"></p>' +
     '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" id="share-link-copy-btn" type="button">Copier le lien</button>' +
-      '<button class="btn btn-ghost" id="share-link-open-btn" type="button">Ouvrir</button>' +
-      '<button class="btn btn-primary" id="share-link-close-btn" type="button">Fermer</button>' +
+      '<button class="btn btn-ghost" id="review-link-copy-btn" type="button">Copier le lien</button>' +
+      '<button class="btn btn-ghost" id="review-link-open-btn" type="button">Ouvrir</button>' +
+      (hosted ? '<button class="btn btn-ghost" id="review-link-refresh-btn" type="button">Mettre ? jour le contenu</button>' : '') +
+      (hosted ? '<button class="btn btn-ghost" id="review-link-toggle-btn" type="button">' + (entry.closed ? 'R?activer le lien' : 'Couper le lien') + '</button>' : '') +
+      '<button class="btn btn-primary" id="review-link-close-btn" type="button">Fermer</button>' +
     '</div>'
   );
-  const input = card.querySelector('#share-link-input');
-  const status = card.querySelector('#share-link-status');
+  const input = card.querySelector('#review-link-input');
+  const status = card.querySelector('#review-link-status');
   const copy = async function () {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(link);
       else { input.select(); document.execCommand('copy'); }
-      if (status) { status.textContent = 'Lien copié dans le presse-papiers.'; status.classList.remove('is-error'); }
+      if (status) { status.textContent = 'Lien copi? dans le presse-papiers.'; status.classList.remove('is-error'); }
     } catch (e) {
       input.select();
-      if (status) status.textContent = 'Sélectionnez le lien puis copiez-le (Ctrl+C).';
+      if (status) status.textContent = 'S?lectionnez le lien puis copiez-le (Ctrl+C).';
     }
   };
-  card.querySelector('#share-link-copy-btn').addEventListener('click', copy);
-  card.querySelector('#share-link-open-btn').addEventListener('click', function () {
-    if (/^https?:\/\//i.test(link)) window.open(link, '_blank', 'noopener');
-    else { input.select(); copy(); }
+  card.querySelector('#review-link-copy-btn').addEventListener('click', copy);
+  card.querySelector('#review-link-open-btn').addEventListener('click', function () { window.open(link, '_blank', 'noopener'); });
+  const refreshBtn = card.querySelector('#review-link-refresh-btn');
+  if (refreshBtn) refreshBtn.addEventListener('click', async function () {
+    refreshBtn.disabled = true;
+    if (status) status.textContent = 'Mise ? jour du document chez le relecteur?';
+    try {
+      await pushHostedReviewUpdate(targetId);
+      if (status) status.textContent = 'Document mis ? jour sur le lien de relecture.';
+    } catch (e) {
+      if (status) status.textContent = 'Mise ? jour impossible : ' + String(e && e.message ? e.message : e);
+    }
+    refreshBtn.disabled = false;
   });
-  card.querySelector('#share-link-close-btn').addEventListener('click', hideModal);
+  const toggleBtn = card.querySelector('#review-link-toggle-btn');
+  if (toggleBtn) toggleBtn.addEventListener('click', async function () {
+    toggleBtn.disabled = true;
+    const wantClose = !entry.closed;
+    try {
+      await reviewApiAction(wantClose ? 'close' : 'reopen', { token: entry.token });
+      entry.closed = wantClose;
+      await setReviewLinkEntry(targetId, entry);
+      toggleBtn.textContent = wantClose ? 'R?activer le lien' : 'Couper le lien';
+      if (status) status.textContent = wantClose ? 'Lien coup? : les relecteurs ne peuvent plus commenter, les commentaires d?j? re?us sont conserv?s.' : 'Lien r?activ? : les relecteurs peuvent de nouveau commenter.';
+    } catch (e) {
+      if (status) status.textContent = 'Action impossible : ' + String(e && e.message ? e.message : e);
+    }
+    toggleBtn.disabled = false;
+  });
+  card.querySelector('#review-link-close-btn').addEventListener('click', hideModal);
   $('modal-overlay').onclick = function (event) { if (event.target === $('modal-overlay')) hideModal(); };
+  if (hosted) {
+    syncHostedReviewComments(targetId).catch(function () { /* ignore */ });
+  }
   setTimeout(function () { input.focus(); input.select(); }, 30);
 }
+
+async function shareTokenForDoc(docId) { return ''; }
 
 function exportFormatOptionsHtml(selected) {
   return EXPORT_FORMATS.map(function (item) {
@@ -2318,7 +2525,6 @@ function renderDocSwitcher() {
         '</span>' +
         '<div class="lib-side-actions doc-tile-quick">' +
           '<button type="button" class="lib-icon-btn' + (doc.pinned ? ' is-starred' : '') + '" data-doc-action="pin" data-id="' + escapeHtml(doc.id) + '" title="Étoile : toujours visible à la racine">' + starSvg + '</button>' +
-          '<button type="button" class="lib-icon-btn" data-doc-action="share" data-id="' + escapeHtml(doc.id) + '" title="Créer un lien cloud de partage">' + cloudSvg + '</button>' +
           '<button type="button" class="lib-icon-btn' + (expanded ? ' is-active' : '') + '" data-doc-action="toggle" data-id="' + escapeHtml(doc.id) + '" title="Options du document">' + (expanded ? '▾' : '▸') + '</button>' +
           '<button type="button" class="lib-icon-btn danger' + (armedTrash ? ' is-armed' : '') + '" data-doc-action="trash" data-id="' + escapeHtml(doc.id) + '" title="Mettre à la corbeille">' + (armedTrash ? 'Confirmer ?' : trashSvg) + '</button>' +
         '</div>' +
@@ -2327,7 +2533,6 @@ function renderDocSwitcher() {
         '<div class="doc-tile-actions">' +
           '<button type="button" class="btn btn-ghost" data-doc-action="rename" data-id="' + escapeHtml(doc.id) + '">Renommer</button>' +
           '<button type="button" class="btn btn-ghost" data-doc-action="export" data-id="' + escapeHtml(doc.id) + '">Exporter</button>' +
-          '<button type="button" class="btn btn-ghost" data-doc-action="share" data-id="' + escapeHtml(doc.id) + '">Lien de partage</button>' +
           '<button type="button" class="btn btn-ghost" data-doc-action="duplicate" data-id="' + escapeHtml(doc.id) + '">Dupliquer</button>' +
         '</div>' +
         '<label class="doc-tile-folder-label"><span>Dossier</span>' +
@@ -2635,7 +2840,7 @@ function startInlineDocRename(row, doc) {
           state.current.title = full.title;
           const titleEl = $('doc-title');
           if (titleEl) titleEl.textContent = full.title;
-          document.title = full.title + ' - ScribeMD 8';
+          document.title = full.title + ' - ScribeMD 9';
           updateSubline();
         }
         await refreshDocs();
@@ -2829,7 +3034,15 @@ function updateSourceUi() {
     btn.title = state.sourceMode ? 'Revenir à l’aperçu (Ctrl+Maj+M)' : 'Code Markdown brut (Ctrl+Maj+M)';
   }
   const foot = $('foot-status');
-  if (foot) foot.textContent = state.sourceMode ? 'Local · code Markdown brut' : 'Local · sauvegarde automatique';
+  if (foot) foot.textContent = state.sourceMode ? 'Code Markdown. Ctrl E pour revenir au texte.' : (state.settings.autosave ? 'Enregistré en local' : 'Enregistrement manuel');
+  const codeBtn = $('m9-code-btn');
+  if (codeBtn) {
+    codeBtn.classList.toggle('is-active', Boolean(state.sourceMode));
+    codeBtn.setAttribute('aria-pressed', state.sourceMode ? 'true' : 'false');
+    codeBtn.title = state.sourceMode ? 'Revenir au texte (Ctrl E)' : 'Vue du code (Ctrl E)';
+  }
+  const wordsEl = $('m9-status-words');
+  if (wordsEl) wordsEl.classList.toggle('hidden', Boolean(state.sourceMode));
   const shell = $('editor-shell');
   if (shell) shell.classList.toggle('source-cheatsheet-open', Boolean(state.sourceMode));
   const cheat = $('md-cheatsheet');
@@ -2903,7 +3116,7 @@ function renderDoc(current) {
   $('source-editor').value = '';
   $('editor-surface').classList.remove('hidden');
   $('doc-title').textContent = doc.title || 'Sans titre';
-  document.title = (doc.title || 'Sans titre') + ' — ScribeMD 8';
+  document.title = (doc.title || 'Sans titre') + ' — ScribeMD 9';
   resetProofState();
   state.selectedImageFigure = null;
   renderBlocksIntoEditor(parseMarkdown(doc.markdown || ''));
@@ -2923,13 +3136,20 @@ function renderDoc(current) {
   }
   setSaveLabel('Prêt', 'idle');
   scheduleProofread(350);
+  setTimeout(function () { syncHostedReviewComments(doc.id).catch(function () { /* ignore */ }); }, 500);
 }
 
 function updateSubline() {
-  const el = $('header-stats');
-  if (!el || !state.current) return;
+  if (!state.current) return;
   const blocks = currentBlocks();
   const words = countWords(blocks);
+  const wordsEl = $('m9-status-words');
+  if (wordsEl) {
+    wordsEl.textContent = words + ' mot' + (words > 1 ? 's' : '');
+    wordsEl.classList.toggle('hidden', Boolean(state.sourceMode));
+  }
+  const el = $('header-stats');
+  if (!el) return;
   const reading = Math.max(1, Math.round(words / 200));
   const when = state.current.updatedAt ? formatRelative(state.current.updatedAt) : 'à l’instant';
   const linked = state.linkedFiles[state.current.id];
@@ -2995,6 +3215,12 @@ function setRightPanelTab(tab) {
   applyPanelWidths();
   const proofBtn = $('proofread-btn');
   if (proofBtn) proofBtn.classList.toggle('is-active', state.rightPanelTab === 'proof');
+  const m9Review = $('m9-review-btn');
+  if (m9Review) {
+    const pressed = state.panelToc && state.rightPanelTab === 'proof' && !state.contextPanel;
+    m9Review.classList.toggle('is-active', pressed);
+    m9Review.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  }
   if (state.rightPanelTab === 'stats') renderStatsPanel();
   if (state.rightPanelTab === 'proof') {
     clearStatsHighlightOnly();
@@ -3600,7 +3826,7 @@ async function collectReviewPayload(reviewerName) {
     } catch (e) { /* image ignoree */ }
   }
   return {
-    app: 'ScribeMD 8',
+    app: 'ScribeMD 9',
     type: 'review',
     version: 3,
     docId: state.current ? state.current.id : '',
@@ -3659,62 +3885,6 @@ async function createHostedReviewLink(payload) {
   }
 }
 
-async function openReviewLinkDialog() {
-  if (!state.current) return;
-  const reviewerInput = await promptDialog('Nom du commentateur', 'Indiquez le nom de la personne qui va relire et commenter le document.', '', 'Créer le lien');
-  if (reviewerInput === null) return;
-  const reviewer = String(reviewerInput || '').trim();
-  if (!reviewer) {
-    await infoDialog('Nom requis', 'Indiquez le nom du commentateur pour créer le lien de relecture.');
-    return;
-  }
-  const payload = await collectReviewPayload(reviewer);
-  let link = null;
-  let hosted = false;
-  let serverError = '';
-  try {
-    link = await createHostedReviewLink(payload);
-    if (link) hosted = true;
-  } catch (error) {
-    serverError = String(error && error.message ? error.message : error);
-  }
-  if (!link) link = encodeStaticReviewLink(payload);
-  const count = (state.docComments || []).length;
-  const note = hosted
-    ? 'Lien de relecture hébergé sur le serveur cloud : contenu complet en lecture seule, commentaires enregistrés côté serveur. Relecture demandée à <strong>' + escapeHtml(reviewer) + '</strong> (' + count + ' commentaire' + (count > 1 ? 's' : '') + ' existant' + (count > 1 ? 's' : '') + ').'
-    : 'Serveur cloud non connecté ou indisponible' + (serverError ? ' (' + escapeHtml(serverError) + ')' : '') + ' : lien de relecture autonome. Relecture demandée à <strong>' + escapeHtml(reviewer) + '</strong> (' + count + ' commentaire' + (count > 1 ? 's' : '') + ' existant' + (count > 1 ? 's' : '') + ').';
-  const card = showModal(
-    '<h2>Lien de relecture web</h2>' +
-    '<p>' + note + '</p>' +
-    '<input class="modal-input" id="review-link-input" type="text" readonly value="' + escapeHtml(link) + '">' +
-    '<p class="tool-status" id="review-link-status"></p>' +
-    '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" id="review-link-copy-btn" type="button">Copier le lien</button>' +
-      '<button class="btn btn-ghost" id="review-link-open-btn" type="button">Ouvrir l’aperçu</button>' +
-      '<button class="btn btn-primary" id="review-link-close-btn" type="button">Fermer</button>' +
-    '</div>'
-  );
-  const input = card.querySelector('#review-link-input');
-  const status = card.querySelector('#review-link-status');
-  const copy = async function () {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(link);
-      else { input.select(); document.execCommand('copy'); }
-      if (status) status.textContent = 'Lien copié dans le presse-papiers.';
-    } catch (e) {
-      input.select();
-      if (status) status.textContent = 'Sélectionnez le lien puis copiez-le (Ctrl+C).';
-    }
-  };
-  card.querySelector('#review-link-copy-btn').addEventListener('click', copy);
-  card.querySelector('#review-link-open-btn').addEventListener('click', function () {
-    window.open(link, '_blank', 'noopener');
-  });
-  card.querySelector('#review-link-close-btn').addEventListener('click', hideModal);
-  $('modal-overlay').onclick = function (event) { if (event.target === $('modal-overlay')) hideModal(); };
-  setTimeout(function () { input.focus(); input.select(); }, 30);
-}
-
 function renderCommentsPanel() {
   const host = $('comments-content');
   if (!host) return;
@@ -3723,7 +3893,7 @@ function renderCommentsPanel() {
   if (!comments.length) {
     host.innerHTML = '<div class="proof-summary"><span>Aucun commentaire</span>' +
       '<span class="comment-summary-actions">' +
-        '<button type="button" class="proof-btn" data-comment-action="review-link" title="Créer un lien web hébergé avec le contenu en lecture seule">Lien de relecture</button>' +
+        '<button type="button" class="proof-btn" data-comment-action="review-link" title="Lien public : lecture seule, le relecteur ajoute des commentaires">Lien de relecture public</button>' +
         '<button type="button" class="proof-btn" data-comment-action="new">Nouveau</button>' +
       '</span></div>' +
       '<div class="stats-card"><div class="proof-empty">Aucun commentaire.</div>' +
@@ -3735,6 +3905,7 @@ function renderCommentsPanel() {
     return '<div class="comment-card' + (resolved ? ' is-resolved' : '') + (comment.id === state.currentCommentId ? ' is-current' : '') + '" data-comment-card="' + escapeHtml(comment.id) + '">' +
       '<div class="comment-head">' +
         '<span class="comment-badge' + (resolved ? ' resolved' : '') + '">' + (resolved ? 'Résolu' : 'Commentaire') + '</span>' +
+        (comment.author && comment.author !== 'Auteur du document' ? '<span class="comment-author">' + escapeHtml(comment.author) + (comment.source === 'review' ? ' · lien public' : '') + '</span>' : '') +
         '<span class="comment-date">' + escapeHtml(formatDateTime(comment.createdAt)) + '</span>' +
       '</div>' +
       '<p class="comment-quote">« ' + escapeHtml(comment.quote) + ' »</p>' +
@@ -3752,7 +3923,7 @@ function renderCommentsPanel() {
   }).join('');
   host.innerHTML = '<div class="proof-summary"><span>' + comments.length + ' commentaire' + (comments.length > 1 ? 's' : '') + ' · local</span>' +
     '<span class="comment-summary-actions">' +
-      '<button type="button" class="proof-btn" data-comment-action="review-link" title="Créer un lien web hébergé (contenu en lecture seule et commentaires serveur)">Lien de relecture</button>' +
+      '<button type="button" class="proof-btn" data-comment-action="review-link" title="Lien public : lecture seule, le relecteur ajoute des commentaires">Lien de relecture public</button>' +
       '<button type="button" class="proof-btn" data-comment-action="new">Nouveau</button>' +
     '</span></div>' +
     '<div class="comment-list">' + cards + '</div>';
@@ -3774,6 +3945,7 @@ function setProofTab(tab) {
     applyProofHighlights();
     renderCommentsPanel();
     applyCommentHighlights();
+    syncHostedReviewComments(state.current ? state.current.id : '').catch(function () { /* ignore */ });
   } else {
     clearCommentHighlights();
     renderProofPanel();
@@ -4039,7 +4211,7 @@ async function runProofread() {
   try {
     let grammar = null;
     try {
-      grammar = await import('./grammar.js?v=8.0.3i');
+      grammar = await import('./grammar.js?v=9.0.0');
     } catch (importError) {
       // Deuxieme tentative sans cache (module absent au moment du premier chargement,
       // ou serveur d'apercu redemarre entre-temps).
@@ -4599,7 +4771,7 @@ let synonymsPromise = null;
 function ensureSynonyms() {
   if (synonymsData) return Promise.resolve(synonymsData);
   if (!synonymsPromise) {
-    synonymsPromise = import('./synonyms.js?v=8.0.3i').then(function (mod) {
+    synonymsPromise = import('./synonyms.js?v=9.0.0').then(function (mod) {
       try {
         synonymsData = JSON.parse(mod.SYNONYMS_TEXT || '{}');
       } catch (e) {
@@ -4636,7 +4808,7 @@ let lexiqueIndexCache = null;
 function ensureLexique() {
   if (lexiqueData) return Promise.resolve(lexiqueData);
   if (!lexiquePromise) {
-    lexiquePromise = import('./lexique.js?v=8.0.3i').then(function (mod) {
+    lexiquePromise = import('./lexique.js?v=9.0.0').then(function (mod) {
       try {
         lexiqueData = JSON.parse(mod.LEXIQUE_TEXT || '{}');
       } catch (e) {
@@ -4936,7 +5108,7 @@ function replaceContextWord(replacement) {
 function ensureDictionary() {
   if (isDictionaryLoaded()) return Promise.resolve();
   if (!dictionaryPromise) {
-    dictionaryPromise = import('./dictionary.js?v=8.0.3i').then(function (mod) {
+    dictionaryPromise = import('./dictionary.js?v=9.0.0').then(function (mod) {
       const words = String(mod.DICTIONARY_TEXT || '').split('\n');
       const frequent = String(mod.FREQUENT_TEXT || '').split('\n');
       setDictionary(words, frequent);
@@ -5154,12 +5326,13 @@ async function saveCurrent() {
       state.current.createdAt = saved.createdAt;
     }
     state.dirty = false;
-    document.title = title + ' — ScribeMD 8';
+    document.title = title + ' — ScribeMD 9';
     await storage.setSetting('last_doc_id', doc.id);
     await maybeAutoSnapshot(state.current);
     await refreshDocs();
     updateSubline();
     updateToc();
+    scheduleReviewLinkUpdate();
     setSaveLabel('Enregistré · ' + formatTime(saved.updatedAt), 'idle');
   } catch (error) {
     console.error('Sauvegarde impossible', error);
@@ -5204,7 +5377,7 @@ async function openDoc(id, options) {
     setSaveLabel('Lecture seule (corbeille)', 'idle');
     if (footEl) footEl.textContent = 'Lecture seule · corbeille';
   } else {
-    if (footEl) footEl.textContent = 'Local · sauvegarde automatique';
+    if (footEl) footEl.textContent = state.settings.autosave ? 'Enregistré en local' : 'Enregistrement manuel';
     await storage.setSetting('last_doc_id', doc.id);
   }
   if (opts.focus && !readOnly) {
@@ -7885,7 +8058,7 @@ async function renameDoc(id) {
   if (state.current && state.current.id === id) {
     state.current.title = doc.title;
     $('doc-title').textContent = doc.title;
-    document.title = doc.title + ' — ScribeMD 8';
+    document.title = doc.title + ' — ScribeMD 9';
     updateSubline();
   }
   await refreshDocs();
@@ -8679,7 +8852,7 @@ async function exportAllData() {
     if (full) fonts.push(full);
   }
   const payload = {
-    app: 'ScribeMD 8',
+    app: 'ScribeMD 9',
     version: 4,
     exportedAt: new Date().toISOString(),
     settings: state.settings,
@@ -8775,14 +8948,41 @@ async function importMarkdownFile(file) {
 function closeMenu() {
   const menu = $('main-menu');
   if (menu) menu.classList.add('hidden');
+  const btn = $('m9-menu-btn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
 function toggleMenu() {
   closeSlashMenu();
   hidePredictionBar();
+  const menu = $('main-menu');
+  if (!menu) return;
+  const willOpen = menu.classList.contains('hidden');
   closeMenu();
-  if (state.leftTab === 'params' && state.panelSide) openLeftTab('documents');
-  else openSettingsDrawer();
+  if (!willOpen) return;
+  menu.classList.remove('hidden');
+  const btn = $('m9-menu-btn');
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'true');
+    try {
+      const rect = btn.getBoundingClientRect();
+      menu.style.top = Math.round(rect.bottom + 8) + 'px';
+      menu.style.right = Math.max(12, Math.round(window.innerWidth - rect.right)) + 'px';
+      menu.style.left = 'auto';
+    } catch (e) { /* position par defaut */ }
+  }
+}
+
+function updateMd9Sync(label, stateName) {
+  const wrap = $('m9-sync');
+  if (!wrap) return;
+  const tip = $('m9-sync-tip');
+  const text = label || (state.cloudConfig && state.cloudConfig.token
+    ? (navigator.onLine ? 'Synchronisé' : 'Hors ligne — gardé en local')
+    : 'Local — synchronisation non configurée');
+  if (tip) tip.textContent = text;
+  wrap.setAttribute('data-state', stateName || (navigator.onLine ? 'sync' : 'offline'));
+  wrap.setAttribute('aria-label', 'État de synchronisation : ' + text);
 }
 
 function bindMenuAccordions() {
@@ -9232,7 +9432,7 @@ function setHistoryDiffVisible(visible) {
   scroller.classList.toggle('hidden', show);
   diffView.classList.toggle('hidden', !show);
   const foot = $('foot-status');
-  if (foot) foot.textContent = show ? 'Historique · comparaison avec le texte actuel' : (state.sourceMode ? 'Local · code Markdown brut' : 'Local · sauvegarde automatique');
+  if (foot) foot.textContent = show ? 'Historique — comparaison avec le texte actuel' : (state.sourceMode ? 'Code Markdown. Ctrl E pour revenir au texte.' : (state.settings.autosave ? 'Enregistré en local' : 'Enregistrement manuel'));
 }
 
 function renderHistoryDiff() {
@@ -9428,7 +9628,7 @@ function renderHelpTool() {
       '<p>Sur une sélection : Gras, Italique, Lien, Commenter, Insérer lien/image/tableau, Couper / Copier / Coller / Tout sélectionner. Sur un lien : Ouvrir le lien, Modifier le lien. En mode Commentaires du relecteur, « Commenter la sélection » apparaît en premier et les options de mise en forme sont masquées.</p>' },
     { id: 'help-left', title: 'Colonne de gauche', html:
       '<p>La bibliothèque regroupe Documents, Fichiers (images et documents téléchargeables), Corbeille, Historique et Paramètres. L’onglet Docs permet de revenir aux documents.</p>' +
-      '<p><strong>Documents :</strong> dossiers et sous-dossiers, fil d’Ariane cliquable avec <code>Racine</code>, glisser-déposer d’un document ou d’un dossier sur un dossier ou sur la racine (fil d’Ariane ou zone vide de la liste), clic sur une tuile pour déplier ses actions (Ouvrir, Renommer, Exporter, Lien de partage, Dupliquer, Dossier). L’étoile garde un document toujours visible à la racine ; l’icône cloud crée un lien de partage unique ; la poubelle met à la corbeille.</p>' +
+      '<p><strong>Documents :</strong> dossiers et sous-dossiers, fil d’Ariane cliquable avec <code>Racine</code>, glisser-déposer d’un document ou d’un dossier sur un dossier ou sur la racine (fil d’Ariane ou zone vide de la liste), clic sur une tuile pour déplier ses actions (Ouvrir, Renommer, Exporter, Lien de relecture public, Dupliquer, Dossier). Le clic droit sur un document ou sur un dossier donne les actions (ajout, import, export, relecture) ; la poubelle met à la corbeille.' +
       '<p><strong>Fichiers :</strong> un seul bouton Importer pour les images et les documents téléchargeables ; mêmes dossiers, glisser-déposer et fil d’Ariane. Un lien <code>file:&lt;id&gt;</code> inséré dans le texte télécharge le document au clic.</p>' +
       '<p><strong>Corbeille :</strong> cliquer sur un document en corbeille l’affiche en lecture seule ; les modifications ne sont pas prises en compte. Restaurez-le pour l’éditer.</p>' +
       '<p><strong>Paramètres :</strong> cliquez sur le titre d’une tuile pour la réduire ou la développer.</p>' },
@@ -9443,19 +9643,19 @@ function renderHelpTool() {
     { id: 'help-storage', title: 'Stockage local', html:
       '<p>Vos documents, images, fichiers et polices restent sur cet appareil (SQLite dans l’application, repli localStorage dans le navigateur). Aucune connexion n’est requise en mode local.</p>' },
     { id: 'help-about', title: 'À propos', html:
-      '<p><strong>ScribeMD 8</strong> — version 8.0.0, prototype bureau local-first, évolution de ScribeMD 7.</p>' +
+      '<p><strong>ScribeMD 9</strong> — version ' + escapeHtml(APP_VERSION) + ', prototype bureau local-first, évolution de ScribeMD 7.</p>' +
       '<p>Écrire sans être perturbé, outils à un geste. Markdown natif, stockage local, aucune connexion requise.</p>' +
       '<p>Aide et à propos : bouton <kbd>?</kbd> en haut à droite ou ' + kHelp + '.</p>' }
   ];
   content.innerHTML = '<div class="help-view-head">' +
-      '<div><p class="history-diff-kicker">Aide</p><h1>Guide ScribeMD 8</h1></div>' +
+      '<div><p class="history-diff-kicker">Aide</p><h1>Guide ScribeMD 9</h1></div>' +
       '<button class="btn btn-ghost" id="help-view-close-btn" type="button">Quitter l’aide</button>' +
     '</div>' +
     sections.map(function (sec) {
       return '<section class="help-view-section" id="' + sec.id + '"><h2>' + escapeHtml(sec.title) + '</h2>' + sec.html + '</section>';
     }).join('');
   if (toc) {
-    toc.innerHTML = '<button type="button" class="help-toc-item is-active" data-help-goto="help-top">Guide ScribeMD 8</button>' +
+    toc.innerHTML = '<button type="button" class="help-toc-item is-active" data-help-goto="help-top">Guide ScribeMD 9</button>' +
       sections.map(function (sec, idx) {
         return '<button type="button" class="help-toc-item" data-help-goto="' + sec.id + '">' + escapeHtml(sec.title) + '</button>';
       }).join('');
@@ -9511,18 +9711,87 @@ function closeFolderContextMenu() {
   if (menu) menu.classList.add('hidden');
 }
 
-function showFolderContextMenu(x, y, folder, kind) {
-  const menu = $('folder-context-menu');
-  if (!menu) return;
-  menu.setAttribute('data-folder', folder);
-  menu.setAttribute('data-kind', kind);
-  menu.innerHTML = '<button type="button" role="menuitem" data-folder-menu-action="new-subfolder">Nouveau dossier</button>';
+function placeFolderContextMenu(menu, x, y) {
   menu.classList.remove('hidden');
   const rect = menu.getBoundingClientRect();
   const left = Math.min(window.innerWidth - rect.width - 8, Math.max(8, x));
   const top = Math.min(window.innerHeight - rect.height - 8, Math.max(8, y));
   menu.style.left = Math.round(left) + 'px';
   menu.style.top = Math.round(top) + 'px';
+}
+
+function showFolderContextMenu(x, y, folder, kind) {
+  const menu = $('folder-context-menu');
+  if (!menu) return;
+  menu.removeAttribute('data-doc-id');
+  menu.setAttribute('data-folder', folder);
+  menu.setAttribute('data-kind', kind || 'doc');
+  if (kind === 'media') {
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-folder-menu-action="import-media">Importer un fichier…</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="new-subfolder">Nouveau sous-dossier</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="rename-media-folder">Renommer le dossier</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="delete-media-folder">Supprimer le dossier</button>';
+  } else {
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-folder-menu-action="new-doc-here">Nouveau document ici</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="new-subfolder">Nouveau sous-dossier</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="import-doc">Importer un fichier…</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="export-folder">Exporter le dossier (ZIP)</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="rename-folder">Renommer le dossier</button>' +
+      '<button type="button" role="menuitem" data-folder-menu-action="delete-folder">Supprimer le dossier</button>';
+  }
+  placeFolderContextMenu(menu, x, y);
+}
+
+function showListContextMenu(x, y, kind) {
+  const menu = $('folder-context-menu');
+  if (!menu) return;
+  menu.removeAttribute('data-doc-id');
+  menu.removeAttribute('data-folder');
+  menu.setAttribute('data-kind', kind === 'media' ? 'media' : 'doc');
+  if (kind === 'media') {
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-list-menu-action="import-media">Importer un fichier…</button>' +
+      '<button type="button" role="menuitem" data-list-menu-action="new-media-folder">Nouveau dossier</button>';
+  } else {
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-list-menu-action="new-doc">Nouveau document</button>' +
+      '<button type="button" role="menuitem" data-list-menu-action="new-folder">Nouveau dossier</button>' +
+      '<button type="button" role="menuitem" data-list-menu-action="import-doc">Importer un fichier…</button>' +
+      '<button type="button" role="menuitem" data-list-menu-action="export-folder">Exporter le dossier (ZIP)</button>' +
+      '<button type="button" role="menuitem" data-list-menu-action="open-trash">Ouvrir la corbeille</button>';
+  }
+  placeFolderContextMenu(menu, x, y);
+}
+
+async function renameDocFolder(oldPath) {
+  const oldFolder = normalizeFolderPath(oldPath);
+  if (!oldFolder) return;
+  const currentName = folderDisplayName(oldFolder);
+  const answer = await promptDialog('Renommer le dossier', 'Nouveau nom du dossier « ' + currentName + ' »', currentName, 'Renommer');
+  if (answer === null) return;
+  const name = normalizeFolderPath(answer).replace(/\\/g, ' ');
+  if (!name || name === currentName) return;
+  const parent = folderParent(oldFolder);
+  const nextPath = parent ? parent + '/' + name : name;
+  const oldPrefix = oldFolder + '/';
+  Object.keys(state.docFolders || {}).forEach(function (id) {
+    const current = normalizeFolderPath(state.docFolders[id]);
+    if (current === oldFolder) state.docFolders[id] = nextPath;
+    else if (current.indexOf(oldPrefix) === 0) state.docFolders[id] = nextPath + '/' + current.slice(oldPrefix.length);
+  });
+  state.customFolders = (state.customFolders || []).map(function (item) {
+    const p = normalizeFolderPath(item);
+    if (p === oldFolder) return nextPath;
+    if (p.indexOf(oldPrefix) === 0) return nextPath + '/' + p.slice(oldPrefix.length);
+    return item;
+  });
+  const currentPath = normalizeFolderPath(state.docFolderPath);
+  if (currentPath === oldFolder) state.docFolderPath = nextPath;
+  else if (currentPath.indexOf(oldPrefix) === 0) state.docFolderPath = nextPath + '/' + currentPath.slice(oldPrefix.length);
+  await persistDocFolders();
+  renderDocSwitcher();
 }
 
 function showDocContextMenu(x, y, docId) {
@@ -9536,16 +9805,11 @@ function showDocContextMenu(x, y, docId) {
     '<button type="button" role="menuitem" data-doc-menu-action="open">Ouvrir</button>' +
     '<button type="button" role="menuitem" data-doc-menu-action="rename">Renommer</button>' +
     '<button type="button" role="menuitem" data-doc-menu-action="export">Exporter…</button>' +
-    '<button type="button" role="menuitem" data-doc-menu-action="share">Lien de partage</button>' +
+    '<button type="button" role="menuitem" data-doc-menu-action="review-link">Lien de relecture public</button>' +
     '<button type="button" role="menuitem" data-doc-menu-action="duplicate">Dupliquer</button>' +
     '<button type="button" role="menuitem" data-doc-menu-action="pin">' + (doc.pinned ? 'Désépingler (étoile)' : 'Épingler à la racine (étoile)') + '</button>' +
     '<button type="button" role="menuitem" data-doc-menu-action="trash">Mettre à la corbeille</button>';
-  menu.classList.remove('hidden');
-  const rect = menu.getBoundingClientRect();
-  const left = Math.min(window.innerWidth - rect.width - 8, Math.max(8, x));
-  const top = Math.min(window.innerHeight - rect.height - 8, Math.max(8, y));
-  menu.style.left = Math.round(left) + 'px';
-  menu.style.top = Math.round(top) + 'px';
+  placeFolderContextMenu(menu, x, y);
 }
 
 async function createSubfolderIn(folder, kind) {
@@ -9576,7 +9840,7 @@ function bindEvents() {
   titleEl.addEventListener('input', function () {
     if (state.readOnlyDoc) return;
     const title = (titleEl.textContent || '').replace(/\s+/g, ' ') || 'Sans titre';
-    document.title = title + ' — ScribeMD 8';
+    document.title = title + ' — ScribeMD 9';
     markDirty();
     updateSubline();
   });
@@ -9846,9 +10110,9 @@ function bindEvents() {
       if (action === 'pin') {
         state.pendingDocAction = null;
         await togglePin(id);
-      } else if (action === 'share') {
+      } else if (action === 'review-link') {
         state.pendingDocAction = null;
-        await openShareLinkDialog(id);
+        await openReviewLinkDialog(id);
       } else if (action === 'toggle') {
         state.pendingDocAction = null;
         state.expandedDocId = state.expandedDocId === id ? '' : id;
@@ -10169,8 +10433,24 @@ function bindEvents() {
   });
 
   // Menu / palette (icone menu = palette de commandes)
-  const menuBtnEl = $('menu-btn');
+  const menuBtnEl = $('m9-menu-btn');
   if (menuBtnEl) menuBtnEl.addEventListener('click', function (event) { event.stopPropagation(); toggleMenu(); });
+  const m9SidebarBtn = $('m9-sidebar-toggle');
+  if (m9SidebarBtn) m9SidebarBtn.addEventListener('click', function () { toggleSidePanel(); });
+  const m9NewBtn = $('m9-new-btn');
+  if (m9NewBtn) m9NewBtn.addEventListener('click', function () { newDocument(); });
+  const m9ReviewBtn = $('m9-review-btn');
+  if (m9ReviewBtn) m9ReviewBtn.addEventListener('click', function () {
+    const open = state.panelToc && state.rightPanelTab === 'proof' && !state.contextPanel;
+    if (open) { closeContextPanel(); return; }
+    openProofreadPanel(state.proofTab || 'corrections');
+  });
+  const m9CodeBtn = $('m9-code-btn');
+  if (m9CodeBtn) m9CodeBtn.addEventListener('click', function () { if (state.view !== 'editor') showView('editor'); setSourceMode(!state.sourceMode); });
+  const m9StatusWords = $('m9-status-words');
+  if (m9StatusWords) m9StatusWords.addEventListener('click', function () { openStats(); });
+  window.addEventListener('online', function () { updateMd9Sync(); });
+  window.addEventListener('offline', function () { updateMd9Sync(); });
   const settingsOpenBtn = $('settings-open-btn');
   if (settingsOpenBtn) settingsOpenBtn.addEventListener('click', function () { toggleSettingsDrawer(); });
   const proofreadHeaderBtn = $('proofread-btn');
@@ -10208,8 +10488,8 @@ function bindEvents() {
           state.expandedDocId = id;
           state.docExportOptionsId = id;
           renderDocSwitcher();
-        } else if (action === 'share') {
-          await openShareLinkDialog(id);
+        } else if (action === 'review-link') {
+        await openReviewLinkDialog(id);
         } else if (action === 'duplicate') {
           await duplicateDoc(id);
         } else if (action === 'pin') {
@@ -10219,14 +10499,83 @@ function bindEvents() {
         }
         return;
       }
+      const listBtn = event.target.closest('[data-list-menu-action]');
+      if (listBtn) {
+        event.stopPropagation();
+        const action = listBtn.getAttribute('data-list-menu-action');
+        closeFolderContextMenu();
+        if (action === 'new-doc') {
+          await newDocument();
+        } else if (action === 'new-folder') {
+          const answer = await promptDialog('Nouveau dossier', 'Nom du dossier', '', 'Créer');
+          if (answer === null) return;
+          const name = normalizeFolderPath(answer).replace(/\\/g, ' ');
+          if (!name) return;
+          const path = state.docFolderPath ? state.docFolderPath + '/' + name : name;
+          if (!state.customFolders.includes(path)) state.customFolders.push(path);
+          await persistDocFolders();
+          renderDocSwitcher();
+        } else if (action === 'import-doc') {
+          const input = $('import-md-input');
+          if (input) { input.value = ''; input.click(); }
+        } else if (action === 'export-folder') {
+          await exportCurrentFolder();
+        } else if (action === 'open-trash') {
+          await showLibrary(true);
+        } else if (action === 'import-media') {
+          const input = $('media-import-input');
+          if (input) { input.value = ''; input.click(); }
+        } else if (action === 'new-media-folder') {
+          const answer = await promptDialog('Nouveau dossier', 'Nom du dossier de médias', '', 'Créer');
+          if (answer === null) return;
+          const name = normalizeFolderPath(answer).replace(/\\/g, ' ');
+          if (!name) return;
+          const path = state.mediaFolderPath ? state.mediaFolderPath + '/' + name : name;
+          if (!state.mediaFolders.includes(path)) state.mediaFolders.push(path);
+          await persistMediaFolders();
+          await renderImagesPanel();
+        }
+        return;
+      }
       const btn = event.target.closest('[data-folder-menu-action]');
       if (!btn) return;
       event.stopPropagation();
       const folder = folderContextMenu.getAttribute('data-folder') || '';
       const kind = folderContextMenu.getAttribute('data-kind') || 'doc';
+      const action = btn.getAttribute('data-folder-menu-action');
       closeFolderContextMenu();
-      if (btn.getAttribute('data-folder-menu-action') === 'new-subfolder') {
+      if (action === 'new-subfolder') {
         await createSubfolderIn(folder, kind);
+      } else if (action === 'new-doc-here') {
+        state.docFolderPath = normalizeFolderPath(folder);
+        await newDocument();
+      } else if (action === 'import-doc') {
+        const input = $('import-md-input');
+        state.docFolderPath = normalizeFolderPath(folder);
+        if (input) { input.value = ''; input.click(); }
+      } else if (action === 'export-folder') {
+        state.docFolderPath = normalizeFolderPath(folder);
+        await exportCurrentFolder();
+      } else if (action === 'rename-folder') {
+        await renameDocFolder(folder);
+      } else if (action === 'delete-folder') {
+        const ok = await confirmDialog('Supprimer le dossier', 'Les documents du dossier « ' + folderDisplayName(folder) + ' » seront déplacés vers le dossier parent.', 'Supprimer le dossier', true);
+        if (ok) await deleteFolder(folder);
+      } else if (action === 'import-media') {
+        state.mediaFolderPath = normalizeFolderPath(folder);
+        const input = $('media-import-input');
+        if (input) { input.value = ''; input.click(); }
+      } else if (action === 'rename-media-folder') {
+        const currentName = folderDisplayName(folder);
+        const answer = await promptDialog('Renommer le dossier', 'Nouveau nom du dossier « ' + currentName + ' »', currentName, 'Renommer');
+        if (answer === null) return;
+        const name = normalizeFolderPath(answer).replace(/\\/g, ' ');
+        if (!name || name === currentName) return;
+        const parent = folderParent(folder);
+        await renameMediaFolder(normalizeFolderPath(folder), parent ? parent + '/' + name : name);
+      } else if (action === 'delete-media-folder') {
+        const ok = await confirmDialog('Supprimer le dossier', 'Les médias du dossier « ' + folderDisplayName(folder) + ' » seront déplacés vers le dossier parent.', 'Supprimer le dossier', true);
+        if (ok) await deleteMediaFolder(folder);
       }
     });
   }
@@ -10344,7 +10693,7 @@ function bindEvents() {
   document.addEventListener('click', function (event) {
     const menu = $('main-menu');
     if (!menu || menu.classList.contains('hidden')) return;
-    const menuBtnCheck = $('menu-btn');
+    const menuBtnCheck = $('m9-menu-btn');
     if (!menu.contains(event.target) && (!menuBtnCheck || (event.target !== menuBtnCheck && !menuBtnCheck.contains(event.target)))) closeMenu();
   });
 
@@ -10855,6 +11204,24 @@ function bindEvents() {
       else if (payload.kind === 'image' || payload.kind === 'file') await moveMediaItemToFolder(payload.kind, payload.id, dest);
     });
   }
+  const docsPanelEl = $('left-documents-panel');
+  if (docsPanelEl) {
+    docsPanelEl.addEventListener('contextmenu', function (event) {
+      if (event.target.closest('[data-doc-id], .folder-row[data-folder], input, select, button, [data-doc-action], [data-folder-action]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showListContextMenu(event.clientX, event.clientY, 'doc');
+    });
+  }
+  const filesPanelEl = $('left-files-panel');
+  if (filesPanelEl) {
+    filesPanelEl.addEventListener('contextmenu', function (event) {
+      if (event.target.closest('.folder-row[data-media-folder], .img-lib-card, .file-lib-item, img, button, input, select, a')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showListContextMenu(event.clientX, event.clientY, 'media');
+    });
+  }
   const mediaFolderList = $('media-folder-list');
   if (mediaFolderList) mediaFolderList.addEventListener('click', handleMediaFolderClick);
   if (mediaFolderList) {
@@ -11103,6 +11470,8 @@ async function init() {
   bindEvents();
   bindCloudEvents();
   bindStorageEvents();
+  updateMd9Sync();
+  setInterval(function () { if (state.current) syncHostedReviewComments(state.current.id).catch(function () { /* ignore */ }); }, 20000);
   setupCloudAutoSync();
   setupCloudDeepLink();
   if (isTauriApp()) {
@@ -11147,7 +11516,7 @@ async function init() {
 }
 
 init().catch(function (error) {
-  console.error('Erreur au demarrage ScribeMD 8', error);
+  console.error('Erreur au demarrage ScribeMD 9', error);
   const label = document.querySelector('#save-state .label');
   if (label) label.textContent = 'Erreur au démarrage';
 });

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScribeMD 9 — Fonctions détaillées</title>
+  <meta name="description" content="Description complète de ScribeMD 9 : éditeur Markdown local-first, hors ligne, avec synchronisation cloud optionnelle.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2324201a'/%3E%3Cpath d='M9 10.5h14M9 15.5h10M9 20.5h12' stroke='%23f8f4ec' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='21' r='2.4' fill='%23c9784f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=9.0.0">
+</head>
+<body>
+
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="ScribeMD 9">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#24201a"/><path d="M9 10.5h14M9 15.5h10M9 20.5h12" stroke="#f8f4ec" stroke-width="1.9" stroke-linecap="round"/><circle cx="23.5" cy="21" r="2.4" fill="#c9784f"/></svg>
+      <span>ScribeMD <em>9</em></span>
+    </a>
+    <nav class="top-nav" aria-label="Navigation">
+      <a href="index.html#fonctions">Fonctions</a>
+      <a href="fonctions.html" aria-current="page">Fonctions détaillées</a>
+      <a href="index.html#telecharger">Télécharger</a>
+      <a href="index.html#acces">Accès de test</a>
+      <a class="btn btn-small" href="index.html">Retour à l’accueil</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="page-head">
+      <p class="eyebrow">Fonctions détaillées</p>
+      <h1>Un atelier d’écriture complet, hors ligne</h1>
+      <p class="lead">ScribeMD 9 réunit dans une application sobre tout ce qu’il faut pour écrire, organiser, corriger et publier vos textes — sans compte, sans réseau, sans dépendance. Voici le tour complet des six grandes fonctions, illustré par de vraies captures de l’application.</p>
+    </section>
+
+    <section class="doc-section" id="markdown-vivant">
+      <h2>01 · Markdown vivant</h2>
+      <div class="doc-grid">
+        <div class="doc-text">
+          <p>L’application s’ouvre directement sur votre dernier document, prêt à écrire. Pendant la frappe, la syntaxe Markdown est reconnue en direct : <code># </code> crée un titre, <code>- </code> une liste, <code>> </code> une citation, <code>**gras**</code> et <code>*italique*</code> se forment à la fermeture. Le titre, la bibliothèque à gauche et le sommaire à droite restent visibles sans jamais gêner l’écriture.</p>
+          <ul>
+            <li>Titres 1 à 4, listes, citations, séparateurs, liens, images, tableaux</li>
+            <li>Mode source brut (Ctrl+Maj+M) avec rappel des codes à droite</li>
+            <li>Menu <code>/</code> au curseur et insertion contextuelle (lien, tableau, image)</li>
+            <li>Prédiction de mots avec dictionnaire français hors ligne (346 000 mots)</li>
+          </ul>
+        </div>
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/editeur.png" alt="Éditeur Markdown vivant de ScribeMD 9 : titre, texte mis en forme, bibliothèque à gauche et sommaire à droite" loading="lazy">
+          <figcaption class="shot-cap">L’éditeur : Markdown rendu en direct, bibliothèque et sommaire.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="doc-section" id="clavier">
+      <h2>02 · Clavier d’abord</h2>
+      <div class="doc-grid">
+        <div class="doc-text">
+          <p>Un clavier, et rien d’autre. <code>Ctrl+K</code> ouvre la palette de commandes : toutes les actions de l’application sont accessibles en tapant quelques lettres. Les raccourcis sont modifiables un par un, avec détection des conflits. La touche <code>?</code> ouvre le guide intégré, consultable en plein document.</p>
+          <ul>
+            <li>Palette de commandes (<code>Ctrl+K</code>) et bascule de documents (<code>Ctrl+P</code>)</li>
+            <li>14 raccourcis éditables, réinitialisation individuelle ou globale</li>
+            <li>Guide intégré « Guide ScribeMD 9 » avec sommaire cliquable</li>
+            <li>Mode lecture plein écran (<code>Ctrl+L</code>), modes zen et machine à écrire</li>
+          </ul>
+        </div>
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/commandes.png" alt="Palette de commandes de ScribeMD 9 ouverte au centre de l’écran" loading="lazy">
+          <figcaption class="shot-cap">La palette de commandes (<code>Ctrl+K</code>) : toutes les actions à portée de clavier.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="doc-section" id="bibliotheque">
+      <h2>03 · Bibliothèque organisée</h2>
+      <div class="doc-grid">
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/statistiques.png" alt="Bibliothèque Docs de ScribeMD 9 : documents, dossiers, corbeille, historique et statistiques du document" loading="lazy">
+          <figcaption class="shot-cap">La colonne de gauche (Docs, Fichiers, Corbeille, Historique) et le panneau Statistiques.</figcaption>
+        </figure>
+        <div class="doc-text">
+          <p>La colonne de gauche rassemble toute la bibliothèque : documents, dossiers et sous-dossiers, corbeille récupérable et historique des versions. Les documents se déplacent par glisser-déposer, s’épinglent avec une étoile et s’exportent en un clic. La corbeille reste lisible avant suppression définitive.</p>
+          <ul>
+            <li>Dossiers et sous-dossiers, navigation par fil d’Ariane <code>/../</code></li>
+            <li>Étoile pour garder un document à la racine</li>
+            <li>Historique des versions : automatique (60 s) et versions nommées</li>
+            <li>Statistiques : mots, diversité lexicale, répétitions, lecture estimée</li>
+            <li>Fichiers : médiathèque d’images et de documents téléchargeables</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="exports">
+      <h2>04 · Exports fidèles</h2>
+      <div class="doc-grid">
+        <div class="doc-text">
+          <p>Chaque document ou dossier complet s’exporte localement, sans dépendance externe : Markdown, HTML autonome, Word <code>.docx</code>, OpenDocument <code>.odt</code>, RTF, PDF (générateur minimal hors ligne), LaTeX <code>.tex</code> et livre EPUB. Les images peuvent être associées ; si l’une d’elles manque, un ZIP est produit avec la liste des liens.</p>
+          <ul>
+            <li>Import <code>.md/.txt</code>, <code>.docx</code>, <code>.odt</code>, <code>.rtf</code>, HTML, EPUB, LaTeX</li>
+            <li>Case « Associer les images » : ZIP avec images renommées</li>
+            <li>Export par document (8 formats) ou par dossier (fusion ou non)</li>
+            <li>Sauvegarde complète des données (JSON)</li>
+          </ul>
+        </div>
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/export.png" alt="Panneau Exporter le dossier de ScribeMD 9 : fusion des fichiers, choix du format, association des images" loading="lazy">
+          <figcaption class="shot-cap">L’export de dossier : fusion, format et images associées.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="doc-section" id="relecture">
+      <h2>05 · Relecture locale</h2>
+      <div class="doc-grid">
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/relecteur.png" alt="Relecteur Grammalecte de ScribeMD 9 : mot surligné en rouge, panneau de corrections et légende des couleurs" loading="lazy">
+          <figcaption class="shot-cap">Le relecteur : orthographe en rouge, grammaire en ambre, répétitions en bleu.</figcaption>
+        </figure>
+        <div class="doc-text">
+          <p>Le relecteur Grammalecte embarqué fonctionne sans réseau : orthographe en rouge, grammaire en ambre, répétitions en bleu. Un clic droit sur un mot surligné propose la correction ; le dictionnaire français (346 000 mots), les synonymes (36 000 entrées) et les définitions Littré sont intégrés.</p>
+          <ul>
+            <li>Propositions cliquables : remplacer, ignorer, tout corriger</li>
+            <li>Commentaires sur une sélection, résolus ou rouverts</li>
+            <li>Dictionnaire du document : ajoutez vos mots propres</li>
+            <li>Lien de relecture web épuré à partager (lecture seule + commentaires)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="cloud">
+      <h2>06 · Synchronisation cloud</h2>
+      <div class="doc-grid">
+        <div class="doc-text">
+          <p>La synchronisation est optionnelle et local-first : vos textes vivent d’abord sur votre appareil. Le serveur cloud (PHP/MySQL, auto-hébergeable) applique une fusion à trois points ; en cas de conflit, la version distante est conservée et votre version locale garde une copie. Aucune perte silencieuse.</p>
+          <ul>
+            <li>Choix : Mon serveur ou Serveur Bêta test (sur demande)</li>
+            <li>Connexion par lien unique, sans mot de passe</li>
+            <li>Synchro manuelle ou automatique toutes les 60 s</li>
+            <li>Historique des conflits conservé dans l’onglet Histo</li>
+          </ul>
+        </div>
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/cloud.png" alt="Paramètres Cloud ScribeMD de l’application : serveur, adresse, e-mail et demande de lien de connexion" loading="lazy">
+          <figcaption class="shot-cap">La carte Cloud ScribeMD dans les paramètres : serveur, e-mail, lien de connexion.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="doc-section" id="guide">
+      <h2>En complément : guide intégré et réglages</h2>
+      <div class="doc-grid">
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/guide.png" alt="Guide ScribeMD 9 intégré à l’application : sommaire à droite et sections Markdown vivant, menu slash, clic droit, colonne de gauche" loading="lazy">
+          <figcaption class="shot-cap">Le guide intégré, ouvert par le bouton <code>?</code> de l’en-tête.</figcaption>
+        </figure>
+        <figure class="doc-shot shot-fig">
+          <img class="shot-img" src="screenshots/reglages.png" alt="Paramètres de ScribeMD 9 : Écriture, Apparence &amp; affichage, Stockage, Raccourcis clavier, Cloud ScribeMD, Mise à jour" loading="lazy">
+          <figcaption class="shot-cap">Les réglages : Écriture, Apparence, Stockage, Raccourcis, Cloud, Mise à jour.</figcaption>
+        </figure>
+      </div>
+      <p class="doc-text" style="margin-top:18px; max-width:760px; color:var(--ink-soft); font-size:13.5px;">Tout se règle en direct : thème clair ou sombre, police (y compris polices importées <code>.ttf/.otf/.woff</code>), taille du texte, interligne, largeur de page. La sauvegarde est automatique et silencieuse, en local (SQLite sur bureau, stockage navigateur sur le web).</p>
+    </section>
+
+    <section class="doc-section doc-raccourcis" id="raccourcis">
+      <h2>Raccourcis clavier — modifiables</h2>
+      <p class="section-sub">Chaque action peut recevoir une autre combinaison dans Paramètres › Raccourcis clavier. Voici les principaux raccourcis par défaut :</p>
+      <div class="kbd-table-wrap">
+        <table class="kbd-table">
+          <tbody>
+            <tr><td>Palette de commandes</td><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td></tr>
+            <tr><td>Basculer de document</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td></tr>
+            <tr><td>Rechercher et remplacer</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td></tr>
+            <tr><td>Historique des versions</td><td><kbd>Ctrl</kbd>+<kbd>H</kbd></td></tr>
+            <tr><td>Relecteur (Grammalecte)</td><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td></tr>
+            <tr><td>Dictionnaire</td><td><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>D</kbd></td></tr>
+            <tr><td>Mode source Markdown</td><td><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>M</kbd></td></tr>
+            <tr><td>Mode lecture plein écran</td><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td></tr>
+            <tr><td>Enregistrer le fichier lié</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr>
+            <tr><td>Exporter</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>ScribeMD 9 · version 9.0.0 · local-first</span>
+    <span><a href="index.html#fonctions">Fonctions</a> · <a href="fonctions.html">Fonctions détaillées</a> · <a href="index.html#telecharger">Télécharger</a> · <a href="index.html#acces">Accès de test</a></span>
+  <span><a href="https://github.com/fabienpalin-png/Sribe-MD8" target="_blank" rel="noopener">Code source sur GitHub</a></span></footer>
+
+  <script src="config.js"></script>
+<script src="config.js?v=9.0.0"></script>
+<script src="site.js?v=9.0.0"></script>
+</body>
+</html>

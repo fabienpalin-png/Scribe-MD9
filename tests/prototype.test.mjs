@@ -302,11 +302,11 @@ check('shortcut combo function key', comboFromKeyEvent({ key: 'F11' }) === 'F11'
 check('shortcut ignores modifier alone', comboFromKeyEvent({ key: 'Control', ctrlKey: true }) === '');
 check('shortcut normalize order', normalizeShortcutCombo('shift+ctrl+d') === 'Ctrl+Shift+D');
 check('shortcut format French', formatShortcutCombo('Ctrl+Shift+M') === 'Ctrl+Maj+M');
-check('shortcut defaults complete', SHORTCUT_DEFS.length === Object.keys(DEFAULT_SHORTCUTS).length && DEFAULT_SHORTCUTS.export === 'Ctrl+E');
+check('shortcut defaults complete', SHORTCUT_DEFS.length === Object.keys(DEFAULT_SHORTCUTS).length && DEFAULT_SHORTCUTS.source === 'Ctrl+E' && DEFAULT_SHORTCUTS.export === 'Ctrl+Shift+E');
 const mergedShortcuts = mergeShortcuts({ export: 'alt+e', inconnu: 'Ctrl+Q' });
 check('shortcut merge stored', mergedShortcuts.export === 'Alt+E' && mergedShortcuts.save === 'Ctrl+S' && !Object.prototype.hasOwnProperty.call(mergedShortcuts, 'inconnu'));
 const customShortcuts = mergeShortcuts({ export: 'Alt+E' });
-check('shortcut lookup action', actionForCombo(customShortcuts, 'alt+e') === 'export' && actionForCombo(customShortcuts, 'Ctrl+E') === '');
+check('shortcut lookup action', actionForCombo(customShortcuts, 'alt+e') === 'export' && actionForCombo(customShortcuts, 'Ctrl+Shift+E') === '');
 check('shortcut conflict detected', findShortcutConflict(customShortcuts, 'Ctrl+S', 'export')?.id === 'save');
 check('shortcut no self conflict', findShortcutConflict(customShortcuts, 'Alt+E', 'export') === null);
 

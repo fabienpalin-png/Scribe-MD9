@@ -2,8 +2,8 @@
 // Formats d'export : Markdown, HTML, DOCX, ODT, RTF, PDF, LaTeX, EPUB.
 // Formats d'import : Markdown/TXT, DOCX, ODT, RTF, HTML, EPUB, LaTeX.
 
-import { parseMarkdown, parseTableMarkdown, escapeHtml } from './markdown.js?v=8.0.3i';
-import { buildZip, readZip } from './zip.js?v=8.0.3i';
+import { parseMarkdown, parseTableMarkdown, escapeHtml } from './markdown.js?v=9.0.0';
+import { buildZip, readZip } from './zip.js?v=9.0.0';
 
 // ------------------------------------------------------------
 // Utilitaires texte

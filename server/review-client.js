@@ -159,18 +159,63 @@
   }
   refreshComments();
 
-  var content = document.getElementById('review-content');
-  if (content) {
-    content.addEventListener('mouseup', function () {
-      try {
-        var sel = window.getSelection();
-        var text = sel ? String(sel.toString() || '').trim() : '';
-        if (text && content.contains(sel.anchorNode)) {
-          selectedQuote = text.slice(0, 300);
-          var quoteEl = document.getElementById('review-selected-quote');
-          if (quoteEl) quoteEl.textContent = 'Passage : « ' + selectedQuote + ' »';
+  function fetchComments() {
+    if (!payload.commentsUrl || !window.fetch) return;
+    fetch(payload.commentsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.comments)) return;
+        var next = data.comments.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        if (JSON.stringify(next) !== JSON.stringify(comments)) {
+          comments = next;
+          refreshComments();
         }
-      } catch (e) { /* ignore */ }
+      })
+      .catch(function () { /* hors ligne : liste locale conservee */ });
+  }
+  fetchComments();
+  setInterval(fetchComments, 15000);
+
+  var content = document.getElementById('review-content');
+  function takeSelectionQuote() {
+    try {
+      var sel = window.getSelection();
+      var text = sel ? String(sel.toString() || '').trim() : '';
+      if (text && content.contains(sel.anchorNode)) {
+        selectedQuote = text.slice(0, 300);
+        var quoteEl = document.getElementById('review-selected-quote');
+        if (quoteEl) quoteEl.textContent = 'Passage : « ' + selectedQuote + ' »';
+        return selectedQuote;
+      }
+    } catch (e) { /* ignore */ }
+    return '';
+  }
+  var quoteMenu = null;
+  function closeQuoteMenu() {
+    if (quoteMenu && quoteMenu.parentNode) quoteMenu.parentNode.removeChild(quoteMenu);
+    quoteMenu = null;
+  }
+  if (content) {
+    content.addEventListener('mouseup', takeSelectionQuote);
+    content.addEventListener('contextmenu', function (event) {
+      var quote = takeSelectionQuote();
+      if (!quote) return;
+      event.preventDefault();
+      closeQuoteMenu();
+      quoteMenu = document.createElement('div');
+      quoteMenu.className = 'review-quote-menu';
+      quoteMenu.style.left = Math.max(8, event.clientX) + 'px';
+      quoteMenu.style.top = Math.max(8, event.clientY) + 'px';
+      quoteMenu.innerHTML = '<button type="button">Commenter la sélection</button>';
+      quoteMenu.querySelector('button').addEventListener('click', function () {
+        closeQuoteMenu();
+        var messageEl = document.getElementById('review-message');
+        if (messageEl) messageEl.focus();
+      });
+      document.body.appendChild(quoteMenu);
+    });
+    document.addEventListener('mousedown', function (event) {
+      if (quoteMenu && !quoteMenu.contains(event.target)) closeQuoteMenu();
     });
   }
 

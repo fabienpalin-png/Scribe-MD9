@@ -19,17 +19,17 @@ const groups = {
     check('htaccess html/js/css', htaccess.includes('html|js|css'));
   },
   html: () => {
-    check('html versioned app.js', html.includes('js/app.js?v=8.0.3i'));
-    check('html versioned css', html.includes('app.css?v=8.0.3i'));
-    check('html versioned dictionary', html.includes('js/dictionary.js?v=8.0.3i'));
+    check('html versioned app.js', html.includes('js/app.js?v=9.0.0'));
+    check('html versioned css', html.includes('app.css?v=9.0.0'));
+    check('html versioned dictionary', html.includes('js/dictionary.js?v=9.0.0'));
   },
   modules: () => {
-    check('app markdown import', app.includes("from './markdown.js?v=8.0.3i'"));
-    check('app cloud imports', app.includes("from './cloud.js?v=8.0.3i'") && app.includes("from './cloud-auth.js?v=8.0.3i'"));
-    check('app version import', app.includes("from './version.js?v=8.0.3i'"));
-    check('app dynamic imports', app.includes("import('./grammar.js?v=8.0.3i')") && app.includes("import('./synonyms.js?v=8.0.3i')") && app.includes("import('./lexique.js?v=8.0.3i')") && app.includes("import('./dictionary.js?v=8.0.3i')"));
-    check('cloud-auth import', cloud.includes("from './cloud-auth.js?v=8.0.3i'"));
-    check('convert imports', convert.includes("from './markdown.js?v=8.0.3i'") && convert.includes("from './zip.js?v=8.0.3i'"));
+    check('app markdown import', app.includes("from './markdown.js?v=9.0.0'"));
+    check('app cloud imports', app.includes("from './cloud.js?v=9.0.0'") && app.includes("from './cloud-auth.js?v=9.0.0'"));
+    check('app version import', app.includes("from './version.js?v=9.0.0'"));
+    check('app dynamic imports', app.includes("import('./grammar.js?v=9.0.0')") && app.includes("import('./synonyms.js?v=9.0.0')") && app.includes("import('./lexique.js?v=9.0.0')") && app.includes("import('./dictionary.js?v=9.0.0')"));
+    check('cloud-auth import', cloud.includes("from './cloud-auth.js?v=9.0.0'"));
+    check('convert imports', convert.includes("from './markdown.js?v=9.0.0'") && convert.includes("from './zip.js?v=9.0.0'"));
   },
   desktop: () => {
     check('alert desktop only', app.includes('if (!isTauriApp()'));

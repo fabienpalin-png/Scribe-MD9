@@ -1,5 +1,5 @@
-// ScribeMD 8 - page de relecture web : contenu complet en lecture seule,
-// seuls les commentaires sont actifs ; le nom du commentateur est demandé.
+// ScribeMD 9 - page de relecture web : contenu complet en lecture seule,
+// seuls les commentaires sont actifs ; clic droit sur une sélection pour commenter.
 
 function escapeHtml(value) {
   return String(value == null ? '' : value)
@@ -216,17 +216,44 @@ function render() {
   refreshComments();
 
   const content = document.getElementById('review-content');
+  function takeSelectionQuote() {
+    try {
+      const sel = window.getSelection();
+      const text = sel ? String(sel.toString() || '').trim() : '';
+      if (text && content.contains(sel.anchorNode)) {
+        selectedQuote = text.slice(0, 300);
+        const quoteEl = document.getElementById('review-selected-quote');
+        if (quoteEl) quoteEl.textContent = 'Passage : « ' + selectedQuote + ' »';
+        return selectedQuote;
+      }
+    } catch (e) { /* ignore */ }
+    return '';
+  }
+  let quoteMenu = null;
+  function closeQuoteMenu() {
+    if (quoteMenu && quoteMenu.parentNode) quoteMenu.parentNode.removeChild(quoteMenu);
+    quoteMenu = null;
+  }
   if (content) {
-    content.addEventListener('mouseup', function () {
-      try {
-        const sel = window.getSelection();
-        const text = sel ? String(sel.toString() || '').trim() : '';
-        if (text && content.contains(sel.anchorNode)) {
-          selectedQuote = text.slice(0, 300);
-          const quoteEl = document.getElementById('review-selected-quote');
-          if (quoteEl) quoteEl.textContent = 'Passage : « ' + selectedQuote + ' »';
-        }
-      } catch (e) { /* ignore */ }
+    content.addEventListener('mouseup', takeSelectionQuote);
+    content.addEventListener('contextmenu', function (event) {
+      const quote = takeSelectionQuote();
+      if (!quote) return;
+      event.preventDefault();
+      closeQuoteMenu();
+      quoteMenu = document.createElement('div');
+      quoteMenu.className = 'review-quote-menu';
+      quoteMenu.style.cssText = 'position:fixed;z-index:50;background:#fffdf8;border:1px solid #ddd4c4;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:4px;font-family:system-ui,sans-serif;left:' + Math.max(8, event.clientX) + 'px;top:' + Math.max(8, event.clientY) + 'px';
+      quoteMenu.innerHTML = '<button type="button" style="border:0;background:transparent;padding:.45rem .7rem;border-radius:6px;font:inherit;font-size:.8rem;cursor:pointer">Commenter la sélection</button>';
+      quoteMenu.querySelector('button').addEventListener('click', function () {
+        closeQuoteMenu();
+        const messageEl = document.getElementById('review-message');
+        if (messageEl) messageEl.focus();
+      });
+      document.body.appendChild(quoteMenu);
+    });
+    document.addEventListener('mousedown', function (event) {
+      if (quoteMenu && !quoteMenu.contains(event.target)) closeQuoteMenu();
     });
   }
   const form = document.getElementById('review-comment-form');

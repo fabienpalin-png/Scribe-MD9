@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ScribeMD 8</title>
+  <title>ScribeMD 9</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2324201a'/%3E%3Cpath d='M9 10.5h14M9 15.5h10M9 20.5h12' stroke='%23f8f4ec' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='21' r='2.4' fill='%23c9784f'/%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,10 +12,11 @@
   <link rel="apple-touch-icon" sizes="192x192" href="icons/pwa-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="icons/pwa-512.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="modulepreload" href="js/dictionary.js?v=8.0.3i">
-  <link rel="stylesheet" href="app.css?v=8.0.3ia">
+  <link rel="modulepreload" href="js/dictionary.js?v=9.0.0">
+  <link rel="stylesheet" href="app.css?v=9.0.0">
+  <link rel="stylesheet" href="md9.css?v=9.0.0">
 </head>
-<body class="app-mode">
+<body class="app-mode md9">
 
   <div class="app-window" id="app-window">
     <div class="web-banner hidden" id="web-local-banner" role="alert">
@@ -36,32 +37,38 @@
          VUE ÉDITEUR (démarrage : dernier document ouvert, prêt à écrire)
          ============================================================ -->
     <div class="editor-shell" id="editor-shell">
-      <header class="editor-top">
-        <button class="icon-btn header-settings-btn" id="settings-open-btn" type="button" aria-label="Réglages" title="Réglages (Ctrl+,)">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="10" cy="10" r="2.4"/>
-            <path d="M10 2.7v1.9M10 15.4v1.9M2.7 10h1.9M15.4 10h1.9M4.8 4.8l1.4 1.4M13.8 13.8l1.4 1.4M15.2 4.8l-1.4 1.4M6.2 13.8l-1.4 1.4"/>
-            <circle cx="10" cy="10" r="5"/>
-          </svg>
-        </button>
-        
-        <div class="editor-head-center">
-          <div class="editor-top-title editable-title" id="doc-title" contenteditable="true" spellcheck="true" role="textbox" aria-label="Titre du document">Sans titre</div>
-          <div class="editor-head-stats" id="header-stats"></div>
+      <header class="editor-top topbar">
+        <div class="topbar-left">
+          <button class="icon-btn sidebar-toggle" id="m9-sidebar-toggle" type="button" aria-label="Afficher ou masquer la liste" title="Liste (Ctrl 1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <a class="brand" href="https://arts-vivants.fr/jeux/MD9/" target="_blank" rel="noopener" title="Ouvrir le mini-site ScribeMD 9" aria-label="ScribeMD 9 — ouvrir le mini-site">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#24201a"/><path d="M9 10.5h14M9 15.5h10M9 20.5h12" stroke="#f8f4ec" stroke-width="1.9" stroke-linecap="round"/><circle cx="23.5" cy="21" r="2.4" fill="#c9784f"/></svg>
+            <span class="brand-name">ScribeMD 9</span>
+          </a>
         </div>
-        <div class="editor-top-right">
+        <div class="topbar-right editor-top-right">
           <span class="save-state" id="save-state" title="Enregistré automatiquement sur cet appareil">
             <span class="dot"></span>
             <span class="label">Prêt</span>
           </span>
-          
-          
-          
-          <button class="icon-btn" id="palette-open-btn" type="button" aria-label="Menu et commandes" title="Menu et commandes (Ctrl+K)">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12"/></svg>
+          <div class="sync-wrap" id="m9-sync" tabindex="0" role="status" aria-label="État de synchronisation">
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span class="sync-tip" id="m9-sync-tip">Local — synchronisation non configurée</span>
+          </div>
+          <button class="icon-btn" id="palette-open-btn" type="button" aria-label="Rechercher et commandes" title="Rechercher et commandes (Ctrl+K)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
           </button>
-          <button class="icon-btn" id="help-open-btn" type="button" aria-label="Aide et à propos" title="Aide et à propos">?</button>
-          
+          <button class="icon-btn" id="m9-new-btn" type="button" aria-label="Nouveau document" title="Nouveau document (Ctrl N)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="icon-btn review-btn" id="m9-review-btn" type="button" aria-label="Mode relecture" title="Relecture" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.2 4.2L19 7.2"/></svg>
+          </button>
+          <button class="icon-btn code-btn" id="m9-code-btn" type="button" aria-label="Vue du code Markdown" title="Vue du code (Ctrl E)" aria-pressed="false"><span class="code-glyph">&lt;/&gt;</span></button>
+          <button class="icon-btn" id="m9-menu-btn" type="button" aria-label="Menu" title="Menu" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
         </div>
       </header>
 
@@ -344,6 +351,7 @@
           <div class="readonly-banner hidden" id="readonly-banner">Document dans la corbeille — lecture seule, les modifications ne sont pas prises en compte.</div>
           <div class="editor-scroll" id="editor-scroll">
             <article class="page" id="editor-page">
+              <h1 class="doc-title editable-title" id="doc-title" contenteditable="true" spellcheck="true" role="textbox" aria-label="Titre du document">Sans titre</h1>
               <div class="prose" id="editor-surface" contenteditable="true" spellcheck="true" lang="fr" role="textbox" aria-multiline="true" aria-label="Texte du document"></div>
               <textarea class="source-editor hidden" id="source-editor" spellcheck="false" aria-label="Code Markdown brut" placeholder="# Titre&#10;&#10;Votre Markdown ici…"></textarea>
             </article>
@@ -355,9 +363,9 @@
               <aside class="help-view-toc" id="help-view-toc" aria-label="Sommaire de l'aide"></aside>
             </div>
           </div>
-          <footer class="editor-foot">
-            <span id="foot-status">Local · sauvegarde automatique</span>
-            <span class="kbd"><kbd>Ctrl</kbd>+<kbd>K</kbd> Commandes · <kbd>Ctrl</kbd>+<kbd>S</kbd> Enregistrer</span>
+          <footer class="editor-foot statusbar">
+            <div class="status-left" id="foot-status">Enregistré en local</div>
+            <button class="status-words" id="m9-status-words" type="button" title="Afficher les statistiques du document">0 mot</button>
           </footer>
         </div>
 
@@ -786,97 +794,35 @@
          MENU PRINCIPAL (accordéons courts)
          ============================================================ -->
     <aside class="main-menu-pop hidden" id="main-menu" aria-label="Menu principal">
-      <div class="mm-acc-hint">Vous écrivez en <strong>local</strong> sur cet appareil. La synchronisation viendra plus tard.</div>
-      <div class="mm-acc">
-        <div class="mm-acc-head is-open" data-acc="file">Fichier
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel" data-acc-panel="file">
-          <button class="mm-item app-menu-item" data-cmd="new-doc" type="button">Nouveau document <span class="key">Ctrl N</span></button>
-          <button class="mm-item app-menu-item" data-cmd="open-library" type="button">Bibliothèque <span class="key">Ctrl P</span></button>
-          <button class="mm-item app-menu-item" data-cmd="open-file" type="button">Ouvrir un fichier .md…</button>
-          <button class="mm-item app-menu-item" data-cmd="save" type="button">Enregistrer <span class="key">Ctrl S</span></button>
-          <button class="mm-item app-menu-item" data-cmd="save-file" type="button">Enregistrer dans un fichier</button>
-          <button class="mm-item app-menu-item" data-cmd="save-file-as" type="button">Enregistrer sous…</button>
-          <button class="mm-item app-menu-item" data-cmd="import-md" type="button">Importer un fichier (.md, .docx, .odt, .rtf, HTML, EPUB)</button>
-          <button class="mm-item app-menu-item" data-cmd="export-doc" type="button">Exporter le document (format...) <span class="key">Ctrl E</span></button>
-          <button class="mm-item app-menu-item" data-cmd="export-all" type="button">Exporter toutes les données</button>
-          <button class="mm-item app-menu-item" data-cmd="quit" type="button">Quitter</button>
-        </div>
+      <div class="m9-menu-group">
+        <div class="m9-menu-title">Fichier</div>
+        <button class="mm-item app-menu-item" data-cmd="new-doc" type="button">Nouveau document <span class="key">Ctrl N</span></button>
+        <button class="mm-item app-menu-item" data-cmd="import-md" type="button">Importer un fichier (.md, .docx, .odt, .rtf, HTML, EPUB)</button>
+        <button class="mm-item app-menu-item" data-cmd="export-doc" type="button">Exporter .md ou .docx…</button>
+        <button class="mm-item app-menu-item" data-cmd="export-all" type="button">Exporter toutes les données (JSON)</button>
+        <button class="mm-item app-menu-item" data-cmd="save" type="button">Enregistrer <span class="key">Ctrl S</span></button>
+        <button class="mm-item app-menu-item" data-cmd="open-trash" type="button">Corbeille</button>
+        <button class="mm-item app-menu-item" data-cmd="history" type="button">Historique</button>
       </div>
-
-      <div class="mm-acc">
-        <div class="mm-acc-head" data-acc="edit">Édition
-          <span class="mm-acc-count">10</span>
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel hidden" data-acc-panel="edit">
-          <button class="mm-item app-menu-item" data-cmd="undo" type="button">Annuler <span class="key">Ctrl Z</span></button>
-          <button class="mm-item app-menu-item" data-cmd="redo" type="button">Rétablir <span class="key">Ctrl Y</span></button>
-          <button class="mm-item app-menu-item" data-cmd="find-replace" type="button">Rechercher et remplacer… <span class="key">Ctrl H</span></button>
-          <button class="mm-item app-menu-item" data-cmd="stats" type="button">Statistiques</button>
-          <button class="mm-item app-menu-item" data-cmd="relecteur" type="button">Relecteur <span class="key">Ctrl R</span></button>
-          <button class="mm-item app-menu-item" data-cmd="dictionary" type="button">Dictionnaire <span class="key">définitions, étymologie…</span></button>
-          <button class="mm-item app-menu-item" data-cmd="insert-link" type="button">Insérer un lien… <span class="key">document ou web</span></button>
-          <button class="mm-item app-menu-item" data-cmd="insert-image" type="button">Insérer une image…</button>
-          <button class="mm-item app-menu-item" data-cmd="insert-table" type="button">Insérer un tableau…</button>
-          <button class="mm-item app-menu-item" data-cmd="image-library" type="button">Images — bibliothèque locale</button>
-        </div>
+      <div class="m9-menu-group">
+        <div class="m9-menu-title">Écrire</div>
+        <button class="mm-item app-menu-item" data-cmd="find-replace" type="button">Rechercher et remplacer <span class="key">Ctrl H</span></button>
+        <button class="mm-item app-menu-item" data-cmd="stats" type="button">Statistiques et répétitions</button>
+        <button class="mm-item app-menu-item" data-cmd="relecteur" type="button">Relecture</button>
+        <button class="mm-item app-menu-item" data-cmd="reading" type="button">Mode lecture <span class="key">Ctrl L</span></button>
+        <button class="mm-item app-menu-item" data-cmd="toggle-source" type="button">Vue du code Markdown <span class="key">Ctrl E</span></button>
+        <button class="mm-item app-menu-item" data-cmd="theme" type="button">Thème clair / sombre</button>
+        <button class="mm-item app-menu-item" data-cmd="toggle-prediction" type="button">Prédiction des mots</button>
+        <button class="mm-item app-menu-item" data-cmd="dictionary" type="button">Dictionnaire</button>
+        <button class="mm-item app-menu-item" data-cmd="insert-link" type="button">Insérer un lien…</button>
+        <button class="mm-item app-menu-item" data-cmd="image-library" type="button">Bibliothèque d’images</button>
       </div>
-
-      <div class="mm-acc">
-        <div class="mm-acc-head" data-acc="view">Affichage
-          <span class="mm-acc-count">7</span>
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel hidden" data-acc-panel="view">
-          <button class="mm-item app-menu-item" data-cmd="toggle-source" type="button">Code Markdown brut <span class="key">Ctrl Maj M</span></button>
-          <button class="mm-item app-menu-item" data-cmd="reading" type="button">Mode lecture <span class="key">Ctrl L</span></button>
-          <button class="mm-item app-menu-item" data-cmd="fullscreen" type="button">Plein écran <span class="key">F11</span></button>
-          <button class="mm-item app-menu-item" data-cmd="toggle-panels" type="button">Afficher / masquer les panneaux</button>
-          <button class="mm-item app-menu-item" data-cmd="toggle-side-panel" type="button">Panneau Documents (afficher / masquer)</button>
-          <button class="mm-item app-menu-item" data-cmd="toggle-toc-panel" type="button">Panneau Sommaire / Statistiques (afficher / masquer)</button>
-          <button class="mm-item app-menu-item" data-cmd="theme" type="button">Basculer clair / sombre</button>
-        </div>
-      </div>
-
-      <div class="mm-acc">
-        <div class="mm-acc-head" data-acc="docs">Documents
-          <span class="mm-acc-count">5</span>
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel hidden" data-acc-panel="docs">
-          <button class="mm-item app-menu-item" data-cmd="open-library" type="button">Mes documents <span class="key">Ctrl P</span></button>
-          <button class="mm-item app-menu-item" data-cmd="open-trash" type="button">Corbeille</button>
-          <button class="mm-item app-menu-item" data-cmd="history" type="button">Historique des versions</button>
-          <button class="mm-item app-menu-item" data-cmd="book" type="button">Projet livre <span class="key">à venir</span></button>
-          <button class="mm-item app-menu-item" data-cmd="stats" type="button">Statistiques</button>
-        </div>
-      </div>
-
-      <div class="mm-acc">
-        <div class="mm-acc-head" data-acc="writing">Écriture
-          <span class="mm-acc-count">5</span>
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel hidden" data-acc-panel="writing">
-          <button class="mm-item app-menu-item" data-cmd="toggle-prediction" type="button">Prédiction des mots (activer / désactiver)</button>
-          <button class="mm-item app-menu-item" data-cmd="settings" type="button">Configuration : affichage, police, taille… <span class="key">Ctrl ,</span></button>
-          <button class="mm-item app-menu-item" data-cmd="backup" type="button">Sauvegarde &amp; export…</button>
-          <button class="mm-item app-menu-item" data-cmd="citations" type="button">Citations &amp; sources <span class="key">à venir</span></button>
-          <button class="mm-item app-menu-item" data-cmd="palette" type="button">Palette de commandes <span class="key">Ctrl K</span></button>
-        </div>
-      </div>
-
-      <div class="mm-acc">
-        <div class="mm-acc-head" data-acc="help">Aide
-          <span class="mm-acc-count">2</span>
-          <svg class="acc-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5 13 10l-5 5.5"/></svg>
-        </div>
-        <div class="mm-acc-panel hidden" data-acc-panel="help">
-          <button class="mm-item app-menu-item" data-cmd="help" type="button">Aide et raccourcis <span class="key">F1</span></button>
-          <button class="mm-item app-menu-item" data-cmd="about" type="button">À propos</button>
-        </div>
+      <div class="m9-menu-group">
+        <div class="m9-menu-title">Compte</div>
+        <button class="mm-item app-menu-item" data-cmd="settings" type="button">Connexion et synchronisation <span class="key">Ctrl ,</span></button>
+        <button class="mm-item app-menu-item" data-cmd="backup" type="button">Stockage et sauvegarde</button>
+        <button class="mm-item app-menu-item" data-cmd="help" type="button">Aide <span class="key">F1</span></button>
+        <button class="mm-item app-menu-item" data-cmd="about" type="button">À propos</button>
       </div>
     </aside>
 
@@ -924,6 +870,6 @@
     <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" class="hidden">
   </div>
 
-  <script type="module" src="js/app.js?v=8.0.3ih"></script>
+  <script type="module" src="js/app.js?v=9.0.0"></script>
 </body>
 </html>
