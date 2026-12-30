@@ -5172,6 +5172,8 @@ function rebuildRealFolders() {
     let acc = '';
     parts.forEach(function (p) { acc = acc ? acc + '/' + p : p; paths.add(acc); });
   });
+  // Conserver les dossiers vides créés explicitement (customFolders)
+  (state.customFolders || []).forEach(function (p) { paths.add(normPath(p)); });
   const openState = state.folderOpen || {};
   state.folders = {};
   Array.from(paths).sort(function (a, b) { return a.localeCompare(b, 'fr'); }).forEach(function (path) {
