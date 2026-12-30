@@ -1,7 +1,7 @@
 // Configuration du mini-site ScribeMD 9 (OVH).
 window.MD8_SITE_CONFIG = {
   cloudUrl: '/MD8-Cloud',
-  github: 'https://github.com/fabienpalin-png/Sribe-MD8',
+  github: 'https://github.com/fabienpalin-png/Scribe-MD9',
   appUrl: '/MD8-Cloud/',
   piUrl: 'https://fabiencloud.duckdns.org/MD8-Cloud/',
   downloads: {

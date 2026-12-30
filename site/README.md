@@ -29,7 +29,7 @@ est `MD9/v1/site/` ; il est publié sur OVH dans `/www/jeux/MD9/` et `/www/jeux/
    - `downloads.windows` etc. avec les URLs réelles des binaires (sinon « Bientôt disponible »).
 3. Envoyer `site/*` dans `www/jeux/MD9/` par FTP (mêmes précautions que MD7 : chemins relatifs) ;
    la copie `www/jeux/MD8/` reçoit la même version pour les anciens liens. Le lien GitHub est
-   configuré par `github` dans `config.js` (par défaut `https://github.com/fabienpalin-png/Sribe-MD8`).
+   configuré par `github` dans `config.js` (par défaut `https://github.com/fabienpalin-png/Scribe-MD9`).
 4. Dans la console d'administration (`/MD8-Cloud/admin.php`), section **Demandes de test** :
    les demandes envoyées depuis le formulaire arrivent en file d'attente ; « Approuver » crée une
    invitation de 14 jours à envoyer (lien affiché) ou l'invitation peut être copiée.
