@@ -1,0 +1,15 @@
+Options -Indexes
+
+<FilesMatch "\.(local\.php|local\.example\.php|sql|md)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header unset Cache-Control
+    Header always unset Cache-Control
+    Header always set Cache-Control "no-cache, no-store, must-revalidate"
+    Header always set Pragma "no-cache"
+    Header always set Expires "0"
+  </FilesMatch>
+</IfModule>
