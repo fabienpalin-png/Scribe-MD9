@@ -8,7 +8,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const readOpt = (rel) => { const p = path.join(root, rel); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''; };
 const app = read('src/js/app.js');
 const html = read('src/index.html');
-const css = read('src/app.css');
+const css = read('src/style.css');
 const pkg = JSON.parse(read('package.json'));
 const conf = JSON.parse(read('src-tauri/tauri.conf.json'));
 const cargo = read('src-tauri/Cargo.toml');
@@ -31,7 +31,7 @@ const groups = {
     check('package version', pkg.version === '9.0.0');
     check('tauri version', conf.version === '9.0.0');
     check('cargo version', /version\s*=\s*"9\.0\.0"/.test(cargo));
-    check('app version', version.includes("APP_VERSION = '9.0.0'") && version.includes("APP_BUILD = '20261230-0315'"));
+    check('app version', version.includes("APP_VERSION = '9.0.0'") && version.includes("APP_BUILD = '20261230-0430'"));
     check('update fallback build', updatePhp.includes("'build' => '',"));
   },
   rust: () => {
@@ -41,28 +41,23 @@ const groups = {
     check('rust auto restart', updater.includes('spawn_restart_helper') && updater.includes('WaitForExit') && updater.includes('Start-Process'));
   },
   ui: () => {
-    check('alert markup', html.includes('id="update-alert"') && html.includes('id="update-alert-install-btn"') && html.includes('id="update-alert-close-btn"'));
-    check('alert css', css.includes('.update-alert'));
-    check('update card label', html.includes('>Mettre a jour<') || html.includes('>Mettre à jour<'));
+    check('update check in settings', html.includes('id="real-update-check"') && html.includes('id="real-update-status"'));
+    check('version in about', html.includes('ScribeMD 9') && html.includes('Version 9.0.0'));
+    check('maquette css loaded', html.includes('style.css?v=9.0.0') && css.includes('.settings-card'));
   },
   logic: () => {
-    check('isUpdateNewer helper', app.includes('function isUpdateNewer('));
-    check('setUpdateAlert helper', app.includes('function setUpdateAlert('));
-    check('dismiss state', app.includes('update_dismissed_v1') && app.includes('updateDismissed'));
-    check('runUpdateInstall helper', app.includes('async function runUpdateInstall(') && app.includes("invoke('md_update_install'"));
-    check('startup alert field', app.includes('updateManifest: null'));
-    check('root crumbs and root drop', app.includes('Revenir à la racine') && app.includes('is-drop-root'));
+    check('real update check handler', app.includes("on('real-update-check', 'click'") && app.includes('/update.php'));
+    check('version imported', app.includes("import { APP_VERSION, APP_BUILD } from './version.js?v=9.0.0';"));
+    check('update card displays download', app.includes('Version publiée :'));
+    check('maquette bridge present', app.includes('function initRealApp(') && app.includes('function flushRealSave('));
   },
   check: () => {
-    check('silent startup check', app.includes('checkForUpdates({ silent: true })'));
-    check('check accepts options', app.includes('async function checkForUpdates(options)'));
-    check('check updates alert', app.includes('setUpdateAlert(found)'));
+    check('update endpoint checked', app.includes('REAL_CLOUD_DEFAULT + \'/update.php\''));
+    check('settings modal markup', html.includes('id="settingsLayer"') && html.includes('data-spanel="apropos"'));
   },
   events: () => {
-    check('alert install listener', app.includes("$('update-alert-install-btn')"));
-    check('alert close listener', app.includes("$('update-alert-close-btn')"));
-    check('card update listener', app.includes("$('update-download-btn')"));
-    check('check button wrapper', app.includes('checkForUpdates({ silent: false })'));
+    check('update button bound', app.includes('real-update-check') && app.includes('real-update-status'));
+    check('cloud endpoint default', app.includes("const REAL_CLOUD_DEFAULT = 'https://arts-vivants.fr/MD-Cloud'"));
   }
 };
 

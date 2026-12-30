@@ -1,9 +1,13 @@
 # ScribeMD 9 - prototype bureau
 
-> Version 9.0.0 — interface MD9 (barre du haut, titre dans la page, barre d'état, menu 3 groupes,
-> thème clair/sombre, feuille `src/md9.css`), socle fonctionnel MD8 conservé. Ajouts par clic droit
-> (documents, dossiers, fichiers) et **lien public de relecture par document** (lecture seule,
-> commentaires du relecteur récupérés dans l'application) à la place de l'ancien lien de partage.
+> Version 9.0.0 — **interface de la maquette MD9 comme base unique** (`src/index.html`,
+> `src/style.css`, logique d'interface de la maquette : colonne gauche repliable 240–460 px avec
+> poignée et Ctrl+1, repli automatique à l'ouverture du panneau droit, panneau droit 320–640 px,
+> palette, menus contextuels, réglages, raccourcis, thème clair/sombre). Le pont `initRealApp`
+> dans `src/js/app.js` rebranche le stockage réel (`storage.js`), les exports (`convert.js`), le
+> cloud (`cloud.js`) et un **lien public de relecture par document** (lecture seule, commentaires
+> du relecteur récupérés automatiquement) à la place de l'ancien lien de partage. Les ajouts de
+> documents, dossiers, fichiers et médias passent par le clic droit.
 
 Version 8, construite **du bureau vers le cloud** : application locale-first (SQLite), utilisable
 sans compte et sans réseau, avec un socle d'interface réutilisable pour la future version cloud.

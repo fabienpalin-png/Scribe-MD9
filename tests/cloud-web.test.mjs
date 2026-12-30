@@ -1,60 +1,47 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-const app = read('src/js/app.js');
-const html = read('src/index.html');
-const css = read('src/app.css');
+const siteIndex = read('site/index.html');
+const siteConfig = read('site/config.js');
+const siteJs = read('site/site.js');
+const siteCss = read('site/style.css');
+const manifest = JSON.parse(read('site/manifest.webmanifest'));
 
 let failures = 0;
 const check = (name, ok) => { if (!ok) { failures += 1; console.log('FAIL ' + name); } };
 
-function syntaxCheck() {
-  const res = spawnSync(process.execPath, ['--check', path.join(root, 'src/js/app.js')], { encoding: 'utf8' });
-  check('app.js syntax', res.status === 0);
-  if (res.status !== 0) console.log((res.stderr || '').trim());
-}
-
 const groups = {
+  config: () => {
+    check('site cloud url MD-Cloud', siteConfig.includes("cloudUrl: '/MD-Cloud'"));
+    check('site app url MD-Cloud', siteConfig.includes("appUrl: '/MD-Cloud/'"));
+    check('site github configured', siteConfig.includes('github:') && siteConfig.includes('github.com'));
+    check('site installer 9.0.0', siteConfig.includes('ScribeMD_9.0.0_x64-setup.exe'));
+  },
   html: () => {
-    check('web banner exists', html.includes('id="web-local-banner"'));
-    check('web banner buttons', html.includes('id="web-banner-login-btn"') && html.includes('id="web-banner-install-btn"') && html.includes('id="web-banner-export-btn"'));
-    check('web banner text', html.includes('Vos données sont enregistrées dans ce navigateur') && html.includes('serveur bêta-test'));
-    check('web banner css', css.includes('.web-banner'));
+    check('site brand ScribeMD 9', siteIndex.includes('ScribeMD 9') && !siteIndex.includes('ScribeMD 8'));
+    check('github section', siteIndex.includes('id="github"') && siteIndex.includes('btn-github'));
+    check('github stats placeholders', siteIndex.includes('id="gh-stars"') && siteIndex.includes('id="gh-branch"') && siteIndex.includes('id="gh-updated"'));
+    check('site css github styles', siteCss.includes('.github-card') && siteCss.includes('.btn-github'));
   },
   js: () => {
-    check('render web banner function', app.includes('function renderWebBanner()'));
-    check('render cloud panel calls banner', app.includes('renderWebBanner();'));
-    check('login modal function', app.includes('function openCloudLoginModal()'));
-    check('modal fields', app.includes('modal-cloud-email') && app.includes('modal-cloud-request-btn') && app.includes('modal-cloud-link') && app.includes('modal-cloud-connect-btn'));
-    check('web disconnect warning', app.includes('Se déconnecter et effacer le cache ?') && app.includes('Exporter une sauvegarde (JSON)'));
-    check('web disconnect clears cache', app.includes('localStorage.clear()') && app.includes('caches.keys()') && app.includes('window.location.reload()'));
-    check('desktop disconnect clears db', app.includes('storage.clearAll()') && app.includes('confirmDisconnectDialog'));
-    check('first connect auto sync', app.includes('cfg.autoSync = true;') && app.includes('Synchronisation automatique lancée') && !app.includes('Cliquez sur Synchroniser pour lancer la synchronisation'));
-    check('connect always syncs', (app.match(/cloudSyncNow\(\{ silent: false \}\);/g) || []).length >= 2);
-  },
-  events: () => {
-    check('banner listeners', app.includes("$('web-banner-login-btn')") && app.includes("$('web-banner-install-btn')") && app.includes("$('web-banner-export-btn')"));
-    check('banner login opens modal', app.includes("addEventListener('click', openCloudLoginModal)"));
-    check('banner export action', app.includes("addEventListener('click', exportAllData)"));
+    check('site github api fetch', siteJs.includes('api.github.com/repos/') && siteJs.includes('gh-stars'));
+    check('site update fetch', siteJs.includes("cloudUrl + '/update.php'"));
+    check('site request form', siteJs.includes("cloudUrl || '') + '/request.php'"));
+    check('site version fallback 9', siteJs.includes("'9.0'"));
+    check('manifest ScribeMD 9', manifest.name === 'ScribeMD 9');
   }
 };
 
-const order = ['html', 'js', 'events'];
+const order = ['config', 'html', 'js'];
 const mode = process.argv[2] || 'all';
 if (mode === 'all') {
-  syntaxCheck();
   for (const key of order) groups[key]();
 } else {
   const idx = order.indexOf(mode);
-  if (idx < 0) {
-    console.log('unknown mode: ' + mode);
-    process.exit(2);
-  }
-  syntaxCheck();
+  if (idx < 0) { console.log('unknown mode: ' + mode); process.exit(2); }
   for (let i = 0; i <= idx; i++) groups[order[i]]();
 }
 if (failures > 0) {

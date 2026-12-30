@@ -20,20 +20,21 @@ const groups = {
   },
   html: () => {
     check('html versioned app.js', html.includes('js/app.js?v=9.0.0'));
-    check('html versioned css', html.includes('app.css?v=9.0.0'));
-    check('html versioned dictionary', html.includes('js/dictionary.js?v=9.0.0'));
+    check('html versioned maquette css', html.includes('style.css?v=9.0.0'));
+    check('html no legacy md8 css', !html.includes('app.css') && !html.includes('md9.css'));
+    check('html maquette shell', html.includes('id="stage"') && html.includes('id="app"') && html.includes('id="docTitle"'));
   },
   modules: () => {
-    check('app markdown import', app.includes("from './markdown.js?v=9.0.0'"));
-    check('app cloud imports', app.includes("from './cloud.js?v=9.0.0'") && app.includes("from './cloud-auth.js?v=9.0.0'"));
+    check('app storage import', app.includes("import { storage, newId } from './storage.js?v=9.0.0';"));
+    check('app convert import', app.includes("from './convert.js?v=9.0.0'"));
+    check('app cloud import', app.includes("from './cloud.js?v=9.0.0'"));
     check('app version import', app.includes("from './version.js?v=9.0.0'"));
-    check('app dynamic imports', app.includes("import('./grammar.js?v=9.0.0')") && app.includes("import('./synonyms.js?v=9.0.0')") && app.includes("import('./lexique.js?v=9.0.0')") && app.includes("import('./dictionary.js?v=9.0.0')"));
     check('cloud-auth import', cloud.includes("from './cloud-auth.js?v=9.0.0'"));
     check('convert imports', convert.includes("from './markdown.js?v=9.0.0'") && convert.includes("from './zip.js?v=9.0.0'"));
   },
   desktop: () => {
-    check('alert desktop only', app.includes('if (!isTauriApp()'));
-    check('startup check desktop only', app.includes("if (isTauriApp()) {\n    setTimeout(function () { checkForUpdates({ silent: true }); }, 2500);"));
+    check('tauri frontend src', read('src-tauri/tauri.conf.json').includes('"frontendDist": "../src"'));
+    check('maquette assets present', fs.existsSync(path.join(root, 'src/assets/logo.png')) && fs.existsSync(path.join(root, 'src/assets/logo-dark.png')));
   }
 };
 

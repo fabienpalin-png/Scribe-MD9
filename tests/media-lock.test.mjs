@@ -5,7 +5,7 @@ import { mediaRefsInMarkdown, collectMediaReferences, mediaLockedBy } from '../s
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = fs.readFileSync(path.join(root, 'src/js/app.js'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'src/app.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'src/style.css'), 'utf8');
 
 let failures = 0;
 const check = (name, ok) => { if (!ok) { failures += 1; console.log('FAIL ' + name); } };
@@ -25,12 +25,10 @@ check('doc en corbeille ignore', mediaLockedBy('image', 'img_only_trash', table)
 check('media non reference libre', mediaLockedBy('image', 'img_2', table).length === 0 && mediaLockedBy('file', 'file_2', table).length === 0);
 check('markdown vide', mediaRefsInMarkdown('').images.length === 0 && mediaRefsInMarkdown(null).files.length === 0);
 check('pas de collision entre types', mediaLockedBy('image', 'file_1', table).length === 0 && mediaLockedBy('file', 'img_1', table).length === 0);
-check('import module', app.includes("from './media-lock.js?v=9.0.0'"));
-check('calcul des references', app.includes('async function loadMediaReferences()'));
-check('garde image', app.includes("mediaLockedBy('image', id, await loadMediaReferences())"));
-check('garde fichier', app.includes("mediaLockedBy('file', id, await loadMediaReferences())"));
-check('bouton verrouille', app.includes("'Verrouillé'") && app.includes('disabled title='));
-check('styles verrou', css.includes('.media-lock-note') && css.includes('.is-locked'));
+check('pont medias images', app.includes('storage.saveImage(') && app.includes('storage.getImage(') && app.includes('storage.deleteImage('));
+check('pont medias fichiers', app.includes('storage.saveAttachment(') && app.includes('storage.getAttachment(') && app.includes('storage.deleteAttachment('));
+check('figure markdown img', app.includes('](img:') && app.includes('data-media-id'));
+check('styles figure maquette', css.includes('.doc-figure') && css.includes('.doc-attachment'));
 
 if (failures > 0) {
   console.log('media-lock: ' + failures + ' FAILURE(S)');

@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-const app = read('src/js/app.js');
+const storage = read('src/js/storage.js');
+const markdown = read('src/js/markdown.js');
 const cargo = read('src-tauri/Cargo.toml');
 const lib = read('src-tauri/src/lib.rs');
 let config = {};
@@ -13,12 +14,6 @@ try { config = JSON.parse(read('src-tauri/tauri.conf.json')); } catch (e) { conf
 
 let failures = 0;
 const check = (name, ok) => { if (!ok) { failures += 1; console.log('FAIL ' + name); } };
-
-function syntaxCheck() {
-  const res = spawnSync(process.execPath, ['--check', path.join(root, 'src/js/app.js')], { encoding: 'utf8' });
-  check('app.js syntax', res.status === 0);
-  if (res.status !== 0) console.log((res.stderr || '').trim());
-}
 
 const groups = {
   config: () => {
@@ -33,24 +28,19 @@ const groups = {
     check('rust startup command', lib.includes('fn md8_deep_link_startup') && lib.includes('md8_deep_link_startup'));
   },
   js: () => {
-    check('js deep link handler', app.includes('function handleCloudDeepLink(') && app.includes('function setupCloudDeepLink()'));
-    check('js deep link event', app.includes('md8-deep-link') && app.includes('md8_deep_link_startup'));
-    check('js deep link scheme', app.includes('scribemd8://') && app.includes('setupCloudDeepLink();'));
+    check('storage tauri bridge', storage.includes('window.__TAURI__') && storage.includes("invoke('md_doc") === false || storage.includes("invoke('md_doc_save'"));
+    check('markdown module pure', markdown.includes('export function parseMarkdown') && markdown.includes('export function blocksToMarkdown'));
+    check('tauri config valid', config.productName === 'ScribeMD' && config.version === '9.0.0');
   }
 };
 
 const order = ['config', 'rust', 'js'];
 const mode = process.argv[2] || 'all';
 if (mode === 'all') {
-  syntaxCheck();
   for (const key of order) groups[key]();
 } else {
   const idx = order.indexOf(mode);
-  if (idx < 0) {
-    console.log('unknown mode: ' + mode);
-    process.exit(2);
-  }
-  syntaxCheck();
+  if (idx < 0) { console.log('unknown mode: ' + mode); process.exit(2); }
   for (let i = 0; i <= idx; i++) groups[order[i]]();
 }
 if (failures > 0) {

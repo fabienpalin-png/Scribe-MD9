@@ -17,23 +17,18 @@ function syntaxCheck() {
 
 const groups = {
   sync: () => {
-    check('sync state', app.includes('cloudSyncDebounce: null') && app.includes('cloudSyncQueued: false') && app.includes('cloudDirty: false') && app.includes('cloudApplying: false'));
-    check('dirty helper', app.includes('function markCloudDirty()'));
-    check('debounced schedule', app.includes('function scheduleCloudSync(reason)') && app.includes("cloudSyncNow({ silent: true, force: true, reason: reason || 'auto' })"));
-    check('syncOnce direct', app.includes('await client.syncOnce(local, baseline, {})'));
-    check('conflict history helper', app.includes('async function applyCloudConflictHistory(conflicts)') && app.includes('conflict.action !== \'history\''));
-    check('polling interval 500ms', app.includes('}, 500);'));
-    check('revision poll skip', app.includes('if (!force && !state.cloudDirty)') && app.includes('client.revision()'));
-    check('local change during sync kept', app.includes('cloudLocalVersion') && app.includes('state.cloudSyncQueued = true;'));
-    check('startup dirty', app.includes('state.cloudDirty = Boolean(state.cloudConfig.token);'));
+    check('workspace builder', app.includes('async function realBuildWorkspace('));
+    check('remote workspace apply', app.includes('async function realApplyWorkspaceRemote('));
+    check('sync uses pull and push', app.includes('client.pull(cfg.deviceId)') && app.includes('client.push(cfg.deviceId, pulled.revision, merged)'));
+    check('sync stores revision', app.includes('cfg.revision = pushed.revision'));
+    check('sync status', app.includes("realCloudStatus('Synchronisé"));
+    check('error status', app.includes("realCloudStatus('Échec de synchronisation"));
   },
   hooks: () => {
-    const calls = (app.match(/markCloudDirty\(\);/g) || []).length;
-    check('mutation hooks', calls >= 8);
-    check('visibility listener', app.includes("document.addEventListener('visibilitychange'"));
-    check('focus listener', app.includes("window.addEventListener('focus'"));
-    check('auto sync label', html.includes('quasi-instantanée'));
-    check('conflict status wording', app.includes("conservé(s) dans l\\'historique"));
+    check('autosave debounce', app.includes('function scheduleRealSave()') && app.includes('function flushRealSave()'));
+    check('online offline listeners', app.includes("window.addEventListener('online'") && app.includes("window.addEventListener('offline'"));
+    check('review polling interval', app.includes('setInterval(function () {') && app.includes('syncRealReviewComments(state.docId)'));
+    check('cloud sync button', html.includes('id="real-cloud-sync"') && app.includes("on('real-cloud-sync', 'click'"));
   }
 };
 
