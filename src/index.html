@@ -15,9 +15,8 @@
     <!-- Barre du haut -->
     <header class="topbar">
       <div class="topbar-left">
-        <button class="icon-btn sidebar-toggle" id="sidebarToggle" type="button" aria-label="Afficher ou masquer la liste" title="Liste (Ctrl 1)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
+
+
         <a class="brand" href="https://arts-vivants.fr/jeux/MD9/" target="_blank" rel="noopener" title="Ouvrir le mini-site ScribeMD 9" aria-label="ScribeMD 9 — ouvrir le mini-site">
           <img class="brand-mark" src="assets/logo.png" alt="" width="24" height="24">
           <span class="brand-name">ScribeMD 9</span>
@@ -120,7 +119,7 @@
         <div class="panel-resizer" id="panelResizer" role="separator" aria-orientation="vertical" aria-label="Redimensionner le panneau ; réduire pour le replier" tabindex="0" title="Glisser pour redimensionner — réduire pour replier"></div>
         <div class="panel-head">
           <div class="panel-tabs" role="tablist" aria-label="Panneau de droite">
-            <button class="panel-tab" type="button" role="tab" data-tab="plan">Plan</button>
+            <button class="panel-tab" type="button" role="tab" data-tab="dictionnaire">Dictionnaire</button>
             <button class="panel-tab" type="button" role="tab" data-tab="analyse">Analyse</button>
             <button class="panel-tab" type="button" role="tab" data-tab="relecture">Relecture</button>
           </div>
@@ -131,15 +130,13 @@
         </div>
         <div class="panel-scroll">
 
-          <!-- Plan -->
-          <section class="panel-view" data-view="plan" hidden>
-            <div class="panel-kicker">Sommaire du document</div>
-            <ol class="plan-list" id="planList">
-              <li><button type="button" data-heading="La lisière"><span class="plan-dot"></span>La lisière</button></li>
-              <li class="plan-sub"><button type="button" data-heading="La meute"><span class="plan-dot"></span>La meute</button></li>
-              <li><button type="button" data-heading="Le retour"><span class="plan-dot"></span>Le retour</button></li>
-            </ol>
-            <p class="panel-note">Le sommaire suit les titres du document ouvert. Un clic mène au titre.</p>
+          <!-- Dictionnaire -->
+          <section class="panel-view dict-view" data-view="dictionnaire" hidden>
+            <div class="dict-search-field">
+                <input id="dictQuery" type="search" placeholder="Chercher un mot…" autocomplete="off" spellcheck="false" aria-label="Chercher un mot dans le dictionnaire">
+            </div>
+            <div class="dict-content" id="dictContent"><p class="panel-note">Double-cliquez sur un mot du texte ou saisissez un mot pour afficher sa définition complète.</p></div>
+            <ol class="plan-list" id="planList" hidden></ol>
           </section>
 
           <!-- Analyse -->
@@ -159,6 +156,9 @@
               <button class="repeat-row" type="button" data-repeat="hiérarchie"><span>hiérarchie</span><span class="repeat-count">15</span></button>
             </div>
             <button class="link-btn" id="repeatAll" type="button">Tout voir</button>
+            <p class="panel-note" id="analyseHighlight"></p>
+            <div class="section-label">Phrases les plus longues</div>
+            <div class="phrase-list" id="phraseList"></div>
           </section>
 
           <!-- Relecture -->

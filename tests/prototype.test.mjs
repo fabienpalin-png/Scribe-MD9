@@ -22,6 +22,8 @@ import {
   rtfToMarkdown, htmlToMarkdown, epubToMarkdown, texToMarkdown, importDocument
 } from '../src/js/convert.js';
 import { predictCompletions, predictNextWords, currentWordContext, applyCase, isAgreeingCandidate, setDictionary, isDictionaryLoaded, getDictionarySize, isDictionaryWord } from '../src/js/prediction.js';
+import { normalizeWord, cleanWordToken, wordAtTextOffset, findDictionaryEntry, dictionarySynonyms, nearbyDictionaryWords } from '../src/js/lexique-tools.js';
+import { normalizeComment, applyProposalToText, sortCommentsForReview } from '../src/js/review-tools.js';
 
 let failures = 0;
 let total = 0;
@@ -467,6 +469,34 @@ await storage.deleteFont('font_test_1');
 check('font delete', (await storage.listFonts()).length === 0 && (await storage.getFont('font_test_1')) === null);
 await storage.deleteDoc(id);
 check('delete removes doc', (await storage.loadDoc(id)) === null);
+
+// --- Outils dictionnaire (lexique-tools) --------------------------
+const lexSample = { 'maison': { d: 'Batiment', e: 'mansionem', f: ['maisonnette'], p: ['raison'] }, 'cœur': { d: 'Organe', e: '', f: [], p: [] } };
+const lexFind = findDictionaryEntry(lexSample, 'Maison');
+const lexNearby = nearbyDictionaryWords({ chat: {}, château: {}, achat: {}, chien: {} }, 'chat', 5);
+const lexWord = wordAtTextOffset('Le loup dort', 4);
+if (normalizeWord('  Garçon, ') !== 'garcon') throw new Error('normalize casse/ponctuation');
+if (normalizeWord('CŒUR') !== 'coeur' || normalizeWord('œuvre') !== 'oeuvre' || normalizeWord('straße') !== 'strasse') throw new Error('normalize ligatures');
+if (cleanWordToken('« loup! »') !== 'loup' || cleanWordToken('...') !== '') throw new Error('cleanWordToken');
+if (!lexFind || lexFind.key !== 'maison' || lexFind.entry.d !== 'Batiment') throw new Error('findDictionaryEntry');
+if (!findDictionaryEntry(lexSample, 'COEUR') || findDictionaryEntry(lexSample, 'absent') !== null || findDictionaryEntry(null, 'maison') !== null) throw new Error('findDictionaryEntry accents/absent');
+if (JSON.stringify(dictionarySynonyms({ maison: 'baraque|cabane|taudis' }, 'Maison', 2)) !== JSON.stringify(['baraque', 'cabane']) || dictionarySynonyms(null, 'maison').length !== 0) throw new Error('dictionarySynonyms');
+if (!lexNearby.includes('château') || !lexNearby.includes('achat') || lexNearby.includes('chien')) throw new Error('nearbyDictionaryWords');
+if (!lexWord || lexWord.word !== 'loup' || lexWord.start !== 3 || lexWord.end !== 7) throw new Error('wordAtTextOffset');
+if (!wordAtTextOffset('Le loup', 7) || wordAtTextOffset('', 0) !== null || wordAtTextOffset('...', 1) !== null) throw new Error('wordAtTextOffset limites');
+
+// --- Outils relecture (review-tools) ------------------------------
+const rcNull = normalizeComment(null);
+const rcLegacy = normalizeComment({ id: 'c1', quote: ' loup ', message: ' ok ', proposal: 'loup', createdAt: '42' });
+if (rcNull.quote !== '' || rcNull.proposal !== '' || rcNull.resolved !== false || !Array.isArray(rcNull.replies)) throw new Error('normalizeComment null');
+if (rcLegacy.quote !== 'loup' || rcLegacy.message !== 'ok' || rcLegacy.proposal !== '' || rcLegacy.createdAt !== 42 || rcLegacy.replies.length !== 0) throw new Error('normalizeComment legacy');
+if (normalizeComment({ quote: 'loup', proposal: 'renard' }).proposal !== 'renard') throw new Error('normalizeComment proposition');
+const rcProp = applyProposalToText('Le loup court', 'loup', 'renard');
+if (rcProp.applied !== true || rcProp.text !== 'Le renard court') throw new Error('applyProposalToText');
+if (applyProposalToText('Le loup court', 'chat', 'renard').applied !== false || applyProposalToText('', 'loup', 'renard').applied !== false || applyProposalToText('loup', 'loup', 'loup').applied !== false) throw new Error('applyProposalToText limites');
+const rcSorted = sortCommentsForReview([{ id: 'a', resolved: true, createdAt: 10 }, { id: 'b', resolved: false, createdAt: 5 }, { id: 'c', resolved: false, createdAt: 20 }]);
+if (rcSorted.map((c) => c.id).join(',') !== 'c,b,a') throw new Error('sortCommentsForReview tri');
+if (sortCommentsForReview([]).length !== 0 || sortCommentsForReview(null).length !== 0) throw new Error('sortCommentsForReview vide');
 
 if (failures > 0) {
   console.log('prototype: ' + failures + ' FAIL / ' + total);

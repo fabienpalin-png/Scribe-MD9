@@ -2,6 +2,9 @@ import { storage, newId } from './storage.js?v=9.0.0';
 import { markdownToHtml, markdownToDocx, markdownToOdt, markdownToRtf, markdownToPdf, markdownToLatex, markdownToEpub, importDocument } from './convert.js?v=9.0.0';
 import { normalizeServerUrl, createCloudClient } from './cloud.js?v=9.0.0';
 import { APP_VERSION, APP_BUILD } from './version.js?v=9.0.0';
+import { normalizeWord, cleanWordToken, wordAtTextOffset, findDictionaryEntry, dictionarySynonyms, nearbyDictionaryWords } from './lexique-tools.js?v=9.0.5';
+import { normalizeComment, applyProposalToText, sortCommentsForReview } from './review-tools.js?v=9.0.5';
+import { computeStatistics } from './stats.js?v=9.0.5';
 /* ============================================================
    ScribeMD 8 — maquette interactive (HTML/CSS/JS autonome)
    Priorité aux maquettes ; le texte sert de guide quand il ne
@@ -392,10 +395,10 @@ const DEFAULT_SHORTCUTS = [
 ];
 
 /* ---------- Panneau droit : largeurs ---------- */
-const PANEL_DEFAULT_WIDTH = 384;
-const PANEL_MIN_WIDTH = 320;
-const PANEL_CLOSE_WIDTH = 256; // en dessous : le panneau se replie
-const PANEL_MAX_WIDTH = 640;
+const PANEL_DEFAULT_WIDTH = 304;
+const PANEL_MIN_WIDTH = 240;
+const PANEL_CLOSE_WIDTH = 200; // en dessous : le panneau se replie
+const PANEL_MAX_WIDTH = 460;
 const SIDEBAR_DEFAULT_WIDTH = 304;
 const SIDEBAR_MIN_WIDTH = 240;
 const SIDEBAR_CLOSE_WIDTH = 200; // en dessous : la liste se replie
@@ -418,6 +421,7 @@ const state = {
   sidebarDrag: null,
   sidebarBeforeDrag: null,
   sidebarAutoHidden: false,
+  autoRetract: true,
   panel: null,
   panelWidth: PANEL_DEFAULT_WIDTH,
   panelLastTab: 'analyse',
@@ -443,6 +447,7 @@ const state = {
   forceActionBar: false,
   demoOpen: false,
   activeRepeat: 'loup',
+  highlightTerm: '',
   markLoup: false,
   reviewMarks: false,
   reviewFixed: false,
@@ -661,7 +666,7 @@ function applyChrome() {
     reviewBtn.setAttribute('aria-pressed', reviewOn ? 'true' : 'false');
     reviewBtn.title = reviewOn ? 'Quitter la relecture (Ctrl Maj R)' : 'Relecture (Ctrl Maj R)';
   }
-  sidebarToggle.title = state.size === 'small' ? 'Ouvrir la liste' : (state.sidebarHidden ? 'Afficher la liste' : 'Masquer la liste');
+  if (sidebarToggle) sidebarToggle.title = state.size === 'small' ? 'Ouvrir la liste' : (state.sidebarHidden ? 'Afficher la liste' : 'Masquer la liste');
 }
 
 function updateStatus() {
@@ -686,12 +691,27 @@ function visibleDocsInFolder(fid) {
   return f.docs.map((id) => state.docs[id]).filter((d) => d && !d.hidden);
 }
 
-function docRowHtml(d) {
-  return `<button type="button" class="doc-row${d.id === state.docId ? ' selected' : ''}" data-doc="${esc(d.id)}" title="${esc(d.title)}"><span class="doc-label">${esc(d.title)}</span></button>`;
+function docRowHtml(d, depth = 0) {
+  const pad = depth ? ` style="padding-left:${12 + depth * 14}px"` : '';
+  return `<button type="button" class="doc-row${d.id === state.docId ? ' selected' : ''}" data-doc="${esc(d.id)}" title="${esc(d.title)}"${pad}><span class="doc-label">${esc(d.title)}</span></button>`;
+}
+
+function folderLeaf(fid) {
+  const parts = String(fid == null ? '' : fid).split('/').filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : String(fid || '');
+}
+
+function tocEntry(t) {
+  if (t && typeof t === 'object') {
+    const text = String(t.text || '');
+    return { text: text, anchor: String(t.anchor || slugify(text) || 'titre') };
+  }
+  const text = String(t == null ? '' : t);
+  return { text: text, anchor: slugify(text) || 'titre' };
 }
 
 function tocHtml(toc) {
-  return '<div class="toc-sub">' + toc.map((t) => `<button type="button" data-heading="${esc(t)}">${esc(t)}</button>`).join('') + '</div>';
+  return '<div class="toc-sub">' + toc.map((t) => { const e = tocEntry(t); return `<button type="button" data-heading="${esc(e.text)}" data-anchor="${esc(e.anchor)}">${esc(e.text)}</button>`; }).join('') + '</div>';
 }
 
 function renderSidebar() {
@@ -705,20 +725,41 @@ function renderSidebar() {
     if (d.id === state.docId && d.toc && d.toc.length) html += tocHtml(d.toc);
   });
 
-  let foldersHtml = '';
-  Object.keys(state.folders).forEach((fid) => {
-    const f = state.folders[fid];
-    const docs = visibleDocsInFolder(fid);
-    const open = !!state.folderOpen[fid];
-    foldersHtml += `<div class="folder-line"><button type="button" class="folder-row${open ? '' : ' closed'}" data-folder="${esc(fid)}"><span class="twisty">${TWISTY}</span><span class="folder-name">${esc(f.name)}</span><span class="count">${docs.length}</span></button><button type="button" class="folder-more" data-folder-more="${esc(fid)}" aria-label="Actions du dossier" title="Actions du dossier">&#8943;</button></div>`;
-    if (open) {
-      if (!docs.length) foldersHtml += '<div class="folder-empty">Aucun document</div>';
-      docs.forEach((d) => {
-        foldersHtml += docRowHtml(d);
-        if (d.id === state.docId && d.toc && d.toc.length) foldersHtml += tocHtml(d.toc);
-      });
+  const folderKeys = Object.keys(state.folders);
+  const folderChildren = {};
+  const folderRoots = [];
+  folderKeys.forEach((fid) => {
+    const parent = folderParentPath(fid);
+    if (parent && state.folders[parent]) {
+      (folderChildren[parent] = folderChildren[parent] || []).push(fid);
+    } else {
+      folderRoots.push(fid);
     }
   });
+  const byLeaf = (a, b) => folderLeaf(a).localeCompare(folderLeaf(b), 'fr');
+  folderRoots.sort(byLeaf);
+  Object.keys(folderChildren).forEach((k) => folderChildren[k].sort(byLeaf));
+  const renderFolderBranch = (fid, depth) => {
+    const f = state.folders[fid];
+    if (!f) return '';
+    const docs = visibleDocsInFolder(fid);
+    const kids = folderChildren[fid] || [];
+    const open = !!state.folderOpen[fid];
+    const pad = depth ? ` style="padding-left:${12 + depth * 14}px"` : '';
+    const emptyPad = depth ? ` style="padding-left:${38 + depth * 14}px"` : '';
+    let out = `<div class="folder-line${depth ? ' sub' : ''}" data-depth="${depth}"><button type="button" class="folder-row${open ? '' : ' closed'}" data-folder="${esc(fid)}"${pad}><span class="twisty">${TWISTY}</span><span class="folder-name">${esc(folderLeaf(fid))}</span><span class="count">${docs.length}</span></button><button type="button" class="folder-more" data-folder-more="${esc(fid)}" aria-label="Actions du dossier" title="Actions du dossier">&#8943;</button></div>`;
+    if (open) {
+      if (!docs.length && !kids.length) out += `<div class="folder-empty"${emptyPad}>Aucun document</div>`;
+      docs.forEach((d) => {
+        out += docRowHtml(d, depth);
+        if (d.id === state.docId && d.toc && d.toc.length) out += tocHtml(d.toc);
+      });
+      kids.forEach((kid) => { out += renderFolderBranch(kid, depth + 1); });
+    }
+    return out;
+  };
+  let foldersHtml = '';
+  folderRoots.forEach((fid) => { foldersHtml += renderFolderBranch(fid, 0); });
   if (foldersHtml) html += '<div class="side-heading">Dossiers</div>' + foldersHtml;
 
   sidebarList.innerHTML = html || '<div class="empty-search">Aucun document.</div>';
@@ -741,6 +782,7 @@ function toggleSidebar() {
    L'utilisateur peut la réafficher à tout moment (poignée au bord gauche ou Ctrl 1) ;
    dans ce cas elle reste visible quand la colonne de droite se referme. */
 function autoHideSidebarForPanel() {
+  if (state.autoRetract === false) { state.sidebarAutoHidden = false; return; }
   if (state.size === 'small') { state.sidebarAutoHidden = false; return; }
   if (!state.sidebarHidden) {
     state.sidebarHidden = true;
@@ -768,7 +810,7 @@ sidebarList.addEventListener('click', (e) => {
   const folderBtn = e.target.closest('[data-folder]');
   if (folderBtn) { const fid = folderBtn.dataset.folder; state.folderOpen[fid] = !state.folderOpen[fid]; renderSidebar(); return; }
   const tocBtn = e.target.closest('[data-heading]');
-  if (tocBtn) { gotoHeading(tocBtn.dataset.heading); return; }
+  if (tocBtn) { gotoHeading(tocBtn.dataset.heading, tocBtn.dataset.anchor || ''); return; }
 });
 
 sidebarList.addEventListener('contextmenu', (e) => {
@@ -778,7 +820,7 @@ sidebarList.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (docBtn) return openContextMenu('document', e.clientX, e.clientY, { docId: docBtn.dataset.doc });
   if (folderBtn) return openContextMenu('folder', e.clientX, e.clientY, { folderId: folderBtn.dataset.folder });
-  if (tocBtn) return openContextMenu('toc', e.clientX, e.clientY, { heading: tocBtn.dataset.heading });
+  if (tocBtn) return openContextMenu('toc', e.clientX, e.clientY, { heading: tocBtn.dataset.heading, anchor: tocBtn.dataset.anchor || '' });
   const rect = sidebarList.getBoundingClientRect();
   return openContextMenu('empty', Math.max(e.clientX, rect.left + 24), Math.max(e.clientY, rect.top + 40), {});
 });
@@ -859,8 +901,10 @@ function moveSideDrag(e) {
   sideDrag.row.style.top = (e.clientY - sideDrag.offsetY) + 'px';
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const folder = under && under.closest ? under.closest('.folder-row') : null;
-  sidebarList.querySelectorAll('.folder-row.drop-target').forEach((f) => f.classList.remove('drop-target'));
+  const heading = under && under.closest ? under.closest('.side-heading') : null;
+  sidebarList.querySelectorAll('.folder-row.drop-target, .side-heading.drop-target').forEach((f) => f.classList.remove('drop-target'));
   if (folder) folder.classList.add('drop-target');
+  else if (heading) heading.classList.add('drop-target');
 }
 
 function endSideDrag(e, cancelled) {
@@ -874,14 +918,18 @@ function endSideDrag(e, cancelled) {
   d.row.style.width = '';
   d.row.style.zIndex = '';
   d.row.style.pointerEvents = '';
-  sidebarList.querySelectorAll('.folder-row.drop-target').forEach((f) => f.classList.remove('drop-target'));
+  sidebarList.querySelectorAll('.folder-row.drop-target, .side-heading.drop-target').forEach((f) => f.classList.remove('drop-target'));
   if (cancelled) return;
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const folder = under && under.closest ? under.closest('.folder-row') : null;
-  if (!folder) return;
-  const target = folder.dataset.folder;
+  const heading = under && under.closest ? under.closest('.side-heading') : null;
   const doc = state.docs[d.id];
-  if (doc && doc.folder !== target) moveDoc(d.id, target);
+  if (!doc) return;
+  if (heading && doc.folder) {
+    moveDoc(d.id, null);
+  } else if (folder && doc.folder !== folder.dataset.folder) {
+    moveDoc(d.id, folder.dataset.folder);
+  }
 }
 
 sidebarList.addEventListener('pointerdown', (e) => {
@@ -916,17 +964,146 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && sideDrag) { cancelSidePress(); endSideDrag(null, true); }
 });
 
+/* Glisser-deposer tactile par appui tres long (documents et dossiers) */
+let touchPressTimer = null;
+let touchPressRow = null;
+let touchPressStart = { x: 0, y: 0 };
+let touchDrag = null;
+
+function clearTouchPress() {
+  if (touchPressTimer) { clearTimeout(touchPressTimer); touchPressTimer = null; }
+  touchPressRow = null;
+}
+
+function findTouchDropTarget(x, y) {
+  if (!touchDrag) return null;
+  const under = document.elementFromPoint(x, y);
+  if (!under) return null;
+  const folderRow = under.closest('.folder-row');
+  if (folderRow) {
+    const fid = folderRow.dataset.folder;
+    if (!fid) return null;
+    if (touchDrag.kind === 'folder') {
+      if (fid === touchDrag.id || fid.indexOf(touchDrag.id + '/') === 0) return null;
+    } else {
+      const doc = state.docs[touchDrag.id];
+      if (doc && (doc.folder || null) === fid) return null;
+    }
+    return { el: folderRow, folder: fid };
+  }
+  const heading = under.closest('.side-heading');
+  if (heading) {
+    if (touchDrag.kind === 'folder') {
+      if (touchDrag.id.indexOf('/') < 0) return null;
+    } else {
+      const doc = state.docs[touchDrag.id];
+      if (!doc || !doc.folder) return null;
+    }
+    return { el: heading, folder: null };
+  }
+  return null;
+}
+
+function highlightTouchDrop(target) {
+  if (!touchDrag) return;
+  if (touchDrag.targetEl && touchDrag.targetEl !== (target && target.el)) touchDrag.targetEl.classList.remove('drop-target');
+  touchDrag.target = target ? target.folder : undefined;
+  touchDrag.targetEl = target ? target.el : null;
+  if (target && target.el) target.el.classList.add('drop-target');
+}
+
+function startTouchDrag(row, x, y) {
+  if (!row || !row.isConnected) return;
+  closeContextMenu();
+  const isFolder = row.classList.contains('folder-row');
+  const rect = row.getBoundingClientRect();
+  const ghost = row.cloneNode(true);
+  ghost.classList.add('drag-ghost');
+  ghost.style.position = 'fixed';
+  ghost.style.left = rect.left + 'px';
+  ghost.style.top = rect.top + 'px';
+  ghost.style.width = rect.width + 'px';
+  ghost.style.pointerEvents = 'none';
+  ghost.style.zIndex = '1000';
+  document.body.appendChild(ghost);
+  touchDrag = {
+    kind: isFolder ? 'folder' : 'doc',
+    id: isFolder ? row.dataset.folder : row.dataset.doc,
+    row, ghost,
+    offsetX: x - rect.left, offsetY: y - rect.top,
+    startX: x, startY: y, target: undefined, targetEl: null
+  };
+  row.classList.add('drag-source');
+  if (navigator.vibrate) { try { navigator.vibrate(20); } catch (_) {} }
+  showToast(isFolder ? 'Déposer le dossier sur un dossier' : 'Déposer le document sur un dossier');
+}
+
+function moveTouchDrag(x, y) {
+  if (!touchDrag) return;
+  touchDrag.ghost.style.left = (x - touchDrag.offsetX) + 'px';
+  touchDrag.ghost.style.top = (y - touchDrag.offsetY) + 'px';
+  const listRect = sidebarList.getBoundingClientRect();
+  if (y < listRect.top + 36) sidebarList.scrollTop -= 16;
+  else if (y > listRect.bottom - 36) sidebarList.scrollTop += 16;
+  highlightTouchDrop(findTouchDropTarget(x, y));
+}
+
+function endTouchDrag(x, y, cancelled) {
+  if (!touchDrag) return;
+  const d = touchDrag;
+  const target = cancelled ? null : findTouchDropTarget(x, y);
+  touchDrag = null;
+  clearTouchPress();
+  if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+  if (d.row) d.row.classList.remove('drag-source');
+  if (d.targetEl) d.targetEl.classList.remove('drop-target');
+  if (!target) return;
+  if (d.kind === 'doc') moveDoc(d.id, target.folder || null);
+  else moveFolder(d.id, target.folder || null);
+}
+
+sidebarList.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+  if (e.button !== 0) return;
+  if (e.target.closest('.folder-more, .rename-input')) return;
+  const row = e.target.closest('.doc-row, .folder-row');
+  if (!row) return;
+  clearTouchPress();
+  touchPressRow = row;
+  touchPressStart = { x: e.clientX, y: e.clientY };
+  touchPressTimer = setTimeout(() => {
+    touchPressTimer = null;
+    if (touchPressRow === row && !touchDrag) startTouchDrag(row, touchPressStart.x, touchPressStart.y);
+  }, 950);
+});
+sidebarList.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+  if (touchDrag) { e.preventDefault(); moveTouchDrag(e.clientX, e.clientY); return; }
+  if (touchPressTimer && (Math.abs(e.clientX - touchPressStart.x) > 12 || Math.abs(e.clientY - touchPressStart.y) > 12)) clearTouchPress();
+});
+document.addEventListener('pointerup', (e) => {
+  if (touchDrag) { endTouchDrag(e.clientX, e.clientY, false); return; }
+  clearTouchPress();
+});
+document.addEventListener('pointercancel', () => {
+  if (touchDrag) endTouchDrag(0, 0, true);
+  clearTouchPress();
+});
+document.addEventListener('touchmove', (e) => {
+  if (touchDrag) e.preventDefault();
+}, { passive: false });
+
 sidebarScrim.addEventListener('click', () => { state.drawerOpen = false; applyChrome(); });
 
-// Appui long (tactile / petit format) sur la liste
-attachLongPress(sidebarList, (target) => {
+// Appui long (tactile) sur la liste : même menu que le clic droit, près du doigt
+attachLongPress(sidebarList, (target, x, y) => {
   const docBtn = target.closest('[data-doc]');
   const folderBtn = target.closest('[data-folder]');
   const tocBtn = target.closest('[data-heading]');
-  if (docBtn) openSheet(sheetForContext('document', { docId: docBtn.dataset.doc }));
-  else if (folderBtn) openSheet(sheetForContext('folder', { folderId: folderBtn.dataset.folder }));
-  else if (tocBtn) openSheet(sheetForContext('toc', { heading: tocBtn.dataset.heading }));
-  else openSheet(sheetForContext('empty'));
+  if (docBtn) openContextMenu('document', x, y, { docId: docBtn.dataset.doc }, { touch: true });
+  else if (folderBtn) openContextMenu('folder', x, y, { folderId: folderBtn.dataset.folder }, { touch: true });
+  else if (tocBtn) openContextMenu('toc', x, y, { heading: tocBtn.dataset.heading, anchor: tocBtn.dataset.anchor || '' }, { touch: true });
+  else openContextMenu('empty', x, y, {}, { touch: true });
 }, { anyTouch: true });
 
 /* ============================================================
@@ -1084,6 +1261,7 @@ docBody.addEventListener('input', () => {
     }
   }
   const d = state.docs[state.docId];
+  ensureHeadingAnchors(docBody);
   if (d && canPersist()) d.html = docBody.innerHTML;
   updateStatus();
   if (state.panel === 'search' && state.search.query) runSearch({ preserveIndex: true, scroll: false });
@@ -1220,7 +1398,7 @@ function setEditorCaretForSlash() {
 
 function maxPanelWidth() {
   const base = workspace.clientWidth || 800;
-  return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.floor(base * 0.5)));
+  return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.floor(base * 0.4)));
 }
 
 function setPanelWidthRaw(w) {
@@ -1273,7 +1451,7 @@ panelResizer.addEventListener('pointermove', (e) => {
   const d = state.panelDrag;
   if (!d) return;
   e.preventDefault();
-  const raw = clamp(d.startWidth - (e.clientX - d.startX), 160, maxPanelWidth());
+  const raw = clamp(d.startWidth - (e.clientX - d.startX), 140, maxPanelWidth());
   d.lastWidth = raw;
   state.panelWidth = raw;
   setPanelWidthRaw(raw);
@@ -1344,7 +1522,7 @@ workspace.addEventListener('pointermove', (e) => {
   const r = workspace.getBoundingClientRect();
   const inY = e.clientY >= r.top && e.clientY <= r.bottom;
   if (!state.panel && !blocked) {
-    const nearRight = (r.right - e.clientX) <= 42 && e.clientX >= r.left && inY;
+    const nearRight = (r.right - e.clientX) <= 12 && e.clientX >= r.left && inY;
     if (nearRight) panelReveal.classList.add('visible');
     else if (!panelReveal.matches(':hover')) hidePanelReveal();
   } else hidePanelReveal();
@@ -1980,11 +2158,11 @@ historyContent.addEventListener('click', (e) => {
   }
 });
 
-function openHistoryVersionMenu(versionId, x, y) {
+function openHistoryVersionMenu(versionId, x, y, touch) {
   if (!versionId) return;
   state.historySelected = versionId;
   renderHistorySidebar();
-  openContextMenu('history-version', x, y, { versionId });
+  openContextMenu('history-version', x, y, { versionId }, { touch });
 }
 historyContent.addEventListener('contextmenu', (e) => {
   const item = e.target.closest('[data-history]');
@@ -1998,10 +2176,12 @@ historyCenter.addEventListener('contextmenu', (e) => {
   openHistoryVersionMenu(state.historySelected, e.clientX, e.clientY);
 });
 attachLongPress(historyContent, (target, x, y) => {
-  if (state.size !== 'small') return;
   const item = target.closest('[data-history]');
-  if (item) openHistoryVersionMenu(item.dataset.history, x, y);
-});
+  if (item) openHistoryVersionMenu(item.dataset.history, x, y, true);
+}, { anyTouch: true });
+attachLongPress(historyCenter, (target, x, y) => {
+  if (state.historyMode && state.historySelected) openHistoryVersionMenu(state.historySelected, x, y, true);
+}, { anyTouch: true });
 $('#historyBack').addEventListener('click', closeHistorySidebar);
 
 
@@ -2139,11 +2319,11 @@ trashSidebarContent.addEventListener('click', (e) => {
   if (item) { state.trashSelected = item.dataset.trashId; renderTrashView(); return; }
   if (e.target.closest('#trashEmptyAll')) emptyTrash();
 });
-function openTrashItemMenu(trashId, x, y) {
+function openTrashItemMenu(trashId, x, y, touch) {
   if (!trashId) return;
   state.trashSelected = trashId;
   renderTrashView();
-  openContextMenu('trash-item', x, y, { trashId });
+  openContextMenu('trash-item', x, y, { trashId }, { touch });
 }
 trashSidebarContent.addEventListener('contextmenu', (e) => {
   const item = e.target.closest('[data-trash-id]');
@@ -2157,10 +2337,12 @@ trashCenter.addEventListener('contextmenu', (e) => {
   openTrashItemMenu(state.trashSelected, e.clientX, e.clientY);
 });
 attachLongPress(trashSidebarContent, (target, x, y) => {
-  if (state.size !== 'small') return;
   const item = target.closest('[data-trash-id]');
-  if (item) openTrashItemMenu(item.dataset.trashId, x, y);
-});
+  if (item) openTrashItemMenu(item.dataset.trashId, x, y, true);
+}, { anyTouch: true });
+attachLongPress(trashCenter, (target, x, y) => {
+  if (state.trashMode && state.trashSelected) openTrashItemMenu(state.trashSelected, x, y, true);
+}, { anyTouch: true });
 $('#trashBack').addEventListener('click', closeTrash);
 
 function openPanel(tab) {
@@ -2189,16 +2371,19 @@ function openPanel(tab) {
       state.markLoup = false; state.reviewMarks = false;
     }
   }
+  if (tab !== 'analyse') clearAnalyseHighlight();
   if (tab !== 'analyse' && state.scenario !== 'analyse') state.markLoup = false;
   if (tab !== 'relecture' && state.scenario !== 'relecture') state.reviewMarks = false;
   renderDoc();
   applyChrome();
   renderPanelContent();
+  if (tab === 'dictionnaire') { ensureDictionaryData(); renderDictionaryEntry(state.dictWord || ''); }
   setHashIfIdle();
 }
 
 function closePanel() {
   clearSearchHighlights();
+  clearAnalyseHighlight();
   const restoreSidebar = state.sidebarAutoHidden && state.size !== 'small';
   state.sidebarAutoHidden = false;
   state.panel = null;
@@ -2216,7 +2401,7 @@ function renderPanelContent() {
   const d = state.docs[state.docId];
   const toc = d && d.toc ? d.toc : [];
   planList.innerHTML = toc.length
-    ? toc.map((t, i) => `<li class="${i === 1 ? 'plan-sub' : ''}"><button type="button" data-heading="${esc(t)}"><span class="plan-dot"></span>${esc(t)}</button></li>`).join('')
+    ? toc.map((t, i) => { const e = tocEntry(t); return `<li class="${i === 1 ? 'plan-sub' : ''}"><button type="button" data-heading="${esc(e.text)}" data-anchor="${esc(e.anchor)}"><span class="plan-dot"></span>${esc(e.text)}</button></li>`; }).join('')
     : '<li class="panel-note">Aucun titre dans ce document.</li>';
 
   $$('.repeat-row', repeatList).forEach((b) => b.classList.toggle('selected', b.dataset.repeat === state.activeRepeat));
@@ -2241,21 +2426,21 @@ repeatList.addEventListener('click', (e) => {
   const row = e.target.closest('[data-repeat]');
   if (!row) return;
   state.activeRepeat = row.dataset.repeat;
-  if (row.dataset.repeat === 'loup') {
-    state.markLoup = state.docId === 'vieux-loup';
-    renderDoc();
-  } else {
-    state.markLoup = false;
-    renderDoc();
-    showToast('Répétitions de « ' + row.dataset.repeat + ' » — ' + row.querySelector('.repeat-count').textContent + ' occurrences');
-  }
+  highlightInDocument(row.dataset.repeat, true, 'word');
+  renderPanelContent();
+});
+const phraseList = document.getElementById('phraseList');
+if (phraseList) phraseList.addEventListener('click', (e) => {
+  const row = e.target.closest('[data-phrase]');
+  if (!row) return;
+  highlightInDocument(row.dataset.phrase, false, 'phrase');
   renderPanelContent();
 });
 $('#repeatAll').addEventListener('click', () => showToast('Toutes les répétitions — vue détaillée à venir'));
 
 planList.addEventListener('click', (e) => {
   const b = e.target.closest('[data-heading]');
-  if (b) gotoHeading(b.dataset.heading);
+  if (b) gotoHeading(b.dataset.heading, b.dataset.anchor || '');
 });
 
 reviewList.addEventListener('click', (e) => {
@@ -2296,13 +2481,15 @@ function ensureHeadingAnchors(root) {
   });
 }
 
-function gotoHeading(name) {
+function gotoHeading(name, anchor) {
   state.drawerOpen = false;
   applyChrome();
   showToast('Aller au titre : « ' + name + ' »');
   const wanted = slugify(name || '');
   const heads = Array.from(docBody.querySelectorAll('h1,h2,h3,h4'));
-  const el = heads.find(function (h) { return (h.dataset.anchor || '') === wanted; }) || heads.find(function (h) { return (h.textContent || '').trim() === String(name || '').trim(); });
+  const el = (anchor && heads.find(function (h) { return (h.dataset.anchor || '') === anchor; }))
+    || heads.find(function (h) { return (h.dataset.anchor || '') === wanted; })
+    || heads.find(function (h) { return (h.textContent || '').trim() === String(name || '').trim(); });
   if (!el) { editorScroll.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (!el.dataset.anchor) el.dataset.anchor = wanted || slugify(el.textContent || '');
   if (!el.id) el.id = 'ancre-' + el.dataset.anchor;
@@ -2454,24 +2641,45 @@ function ctxItems(kind, payload = {}) {
       ];
     case 'toc': {
       const heading = payload.heading || 'La meute';
+      const anchor = payload.anchor || '';
       return [
-        { label: 'Aller au titre', shortcut: 'Entrée', action: 'toc-goto', payload: { heading } },
-        { label: 'Monter la section', action: 'toc-up', payload: { heading } },
-        { label: 'Descendre la section', action: 'toc-down', payload: { heading } },
+        { label: 'Aller au titre', shortcut: 'Entrée', action: 'toc-goto', payload: { heading, anchor } },
+        { label: 'Monter la section', action: 'toc-up', payload: { heading, anchor } },
+        { label: 'Descendre la section', action: 'toc-down', payload: { heading, anchor } },
         { label: 'Changer le niveau', key: 'level', submenu: [
-          { label: 'Titre 1', action: 'toc-level', payload: { heading, level: 1 } },
-          { label: 'Titre 2', action: 'toc-level', payload: { heading, level: 2 } },
-          { label: 'Titre 3', action: 'toc-level', payload: { heading, level: 3 } }
+          { label: 'Titre 1', action: 'toc-level', payload: { heading, anchor, level: 1 } },
+          { label: 'Titre 2', action: 'toc-level', payload: { heading, anchor, level: 2 } },
+          { label: 'Titre 3', action: 'toc-level', payload: { heading, anchor, level: 3 } }
         ] },
-        { label: 'Copier le lien', action: 'copy-link', payload: { heading } }
+        { label: 'Copier le lien', action: 'copy-link', payload: { heading, anchor } }
       ];
     }
+
+    case 'wordPlain':
+      return [
+        { label: 'Définition', action: 'dictionary-word', payload: { word: payload.word || '' } },
+        { label: 'Synonymes', key: 'syn', submenu: synonymsSubmenu(payload.word || '') },
+        { sep: true },
+        { label: 'Commenter', shortcut: scLabel('comment'), action: 'comment' },
+        { label: 'Suggérer une modification', action: 'suggest' },
+        { label: 'Surligner à revoir', action: 'review-flag' },
+        { sep: true },
+        { label: 'Couper', shortcut: 'Ctrl X', action: 'cut' },
+        { label: 'Copier', shortcut: 'Ctrl C', action: 'copy' },
+        { label: 'Coller', shortcut: 'Ctrl V', action: 'paste' }
+      ];
     case 'word':
       return [
         { label: 'Corriger', shortcut: 'Entrée', action: 'correct' },
         { label: 'Ignorer', action: 'ignore-word' },
         { label: 'Ajouter au dictionnaire', action: 'dictionary' },
-        { label: 'Commenter', shortcut: scLabel('comment'), action: 'comment' }
+        { sep: true },
+        { label: 'Définition', action: 'dictionary-word', payload: { word: payload.word || '' } },
+        { label: 'Synonymes', key: 'syn', submenu: synonymsSubmenu(payload.word || '') },
+        { sep: true },
+        { label: 'Commenter', shortcut: scLabel('comment'), action: 'comment' },
+        { label: 'Suggérer une modification', action: 'suggest' },
+        { label: 'Surligner à revoir', action: 'review-flag' }
       ];
     case 'wordReview':
       return [
@@ -2479,6 +2687,8 @@ function ctxItems(kind, payload = {}) {
         { label: 'allumées', shortcut: 'Entrée', action: 'correct', strong: true },
         { label: 'Ignorer', action: 'ignore-word' },
         { label: 'Ajouter au dictionnaire', action: 'dictionary' },
+        { label: 'Définition', action: 'dictionary-word', payload: { word: payload.word || '' } },
+        { label: 'Synonymes', key: 'syn', submenu: synonymsSubmenu(payload.word || '') },
         { sep: true },
         { label: 'Commenter', shortcut: scLabel('comment'), action: 'comment' },
         { label: 'Suggérer une modification', action: 'suggest' },
@@ -2555,7 +2765,7 @@ function mainMenuGroups() {
   const ecrire = [
     { label: 'Rechercher et remplacer', action: 'search-replace' },
     { label: 'Statistiques et répétitions', action: 'panel-analyse' },
-    { label: 'Relecture', action: 'panel-relecture' },
+    { label: 'Mode relecture', action: 'panel-relecture' },
     { label: 'Mode zen', action: 'zen' },
     { label: 'Écriture et apparence', action: 'settings' }
   ];
@@ -2573,7 +2783,13 @@ function mainMenuGroups() {
     { sep: true },
     { label: 'Écrire', items: ecrire },
     { sep: true },
-    { label: 'Compte', items: [
+    { label: 'Paramètre', items: [
+      { label: 'Affichage', key: 'display', submenu: [
+        { label: 'Mode clair', action: 'theme-light', checked: state.theme !== 'dark' },
+        { label: 'Mode sombre', action: 'theme-dark', checked: state.theme === 'dark' },
+        { sep: true },
+        { label: 'Rétractation automatique', action: 'toggle-auto-retract', checked: state.autoRetract !== false }
+      ] },
       { label: 'Connexion et synchronisation', action: 'sync' },
       { label: 'Mes appareils', action: 'devices' },
       { label: 'Aide', action: 'help' }
@@ -2660,15 +2876,19 @@ ctxLayer.addEventListener('click', (e) => {
 
 function openContextMenu(kind, x, y, payload = {}, opts = {}) {
   closeMainMenu(); closeSlash(); closeSheet();
-  if (state.size === 'small' && !opts.floating) {
-    openSheet(sheetForContext(kind, payload));
-    return;
-  }
   const items = ctxItems(kind, payload);
   if (!items.length) return;
+  if (state.panel === 'relecture' && ['selection','word','wordPlain'].includes(kind)) {
+    const commentItems = items.filter(function (it) { return it && it.action === 'comment'; });
+    const otherItems = items.filter(function (it) { return !it || it.action !== 'comment'; });
+    items.length = 0;
+    commentItems.forEach(function (it) { items.push(it); });
+    otherItems.forEach(function (it) { items.push(it); });
+  }
   state.ctx = { kind, payload };
+  const touch = !!opts.touch || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   ctxLayer.hidden = false;
-  ctxLayer.innerHTML = `<div class="menu ctx-menu" role="menu" style="left:0;top:0">${menuItemsHtml(items)}</div>`;
+  ctxLayer.innerHTML = `<div class="menu ctx-menu${touch ? ' touch' : ''}" role="menu" style="left:0;top:0">${menuItemsHtml(items)}</div>`;
   const menu = ctxLayer.querySelector('.ctx-menu');
   const appRect = app.getBoundingClientRect();
   const w = menu.offsetWidth || 270;
@@ -3188,10 +3408,10 @@ function deleteFolder(folderId) {
   showToast('Dossier « ' + f.name + ' » supprimé — documents déplacés dans « Sans dossier »');
 }
 
-function tocMove(heading, dir) {
+function tocMove(heading, dir, anchor) {
   const d = state.docs[state.docId];
   if (!d || !d.toc) return;
-  const i = d.toc.indexOf(heading);
+  const i = d.toc.findIndex(function (t) { const e = tocEntry(t); return anchor ? e.anchor === anchor : e.text === heading; });
   const j = i + (dir === 'up' ? -1 : 1);
   if (i < 0 || j < 0 || j >= d.toc.length) return;
   [d.toc[i], d.toc[j]] = [d.toc[j], d.toc[i]];
@@ -3245,7 +3465,27 @@ function copySelection() {
   } else showToast(txt ? 'Sélection copiée' : 'Copie simulée');
 }
 
+function replaceCurrentWord(replacement) {
+  const value = String(replacement || '').trim();
+  if (!value) return;
+  const range = state.savedRange;
+  if (range && docBody.contains(range.commonAncestorContainer)) {
+    try {
+      range.deleteContents();
+      const node = document.createTextNode(value);
+      range.insertNode(node);
+      if (node.parentNode && node.parentNode.normalize) node.parentNode.normalize();
+      state.savedRange = null;
+      persistDoc();
+      updateStatus();
+      showToast('Synonyme applique : ' + value);
+      return;
+    } catch (e) { /* repli */ }
+  }
+  showToast('Selectionnez d’abord un mot');
+}
 function runAction(action, payload = {}) {
+  if (action === 'review-flag') { closeContextMenu(); closeSheet(); addReviewFlagFromSelection(); return; }
   switch (action) {
     case 'new-doc': newDoc(null); break;
     case 'new-doc-in-folder': newDoc(payload.folderId || null); break;
@@ -3259,7 +3499,7 @@ function runAction(action, payload = {}) {
     case 'trash-doc': trashDoc(payload.docId || state.docId); break;
     case 'rename-folder': renameFolder(payload.folderId); break;
     case 'delete-folder': deleteFolder(payload.folderId); break;
-    case 'move-folder': showToast('Déplacement de dossier : utilisez le clic droit sur les documents'); break;
+    case 'move-folder': moveFolder(payload.folderId, payload.target); break;
     case 'collapse-all': Object.keys(state.folderOpen).forEach((k) => { state.folderOpen[k] = false; }); renderSidebar(); showToast('Dossiers repliés'); break;
     case 'sort-title':
       Object.keys(state.folders).forEach((fid) => {
@@ -3306,27 +3546,44 @@ function runAction(action, payload = {}) {
     case 'panel-relecture': openPanel('relecture'); break;
     case 'zen': toggleZen(); break;
     case 'settings': openSettings('ecriture'); break;
+    case 'theme-light':
+      state.realTheme = 'light';
+      storage.setSetting('ui_theme', 'light').catch(function () {});
+      applyTheme('light', { silent: true });
+      showToast('Mode clair'); break;
+    case 'theme-dark':
+      state.realTheme = 'dark';
+      storage.setSetting('ui_theme', 'dark').catch(function () {});
+      applyTheme('dark', { silent: true });
+      showToast('Mode sombre'); break;
+    case 'toggle-auto-retract':
+      state.autoRetract = state.autoRetract === false;
+      storage.setSetting('ui_auto_retract', String(state.autoRetract)).catch(function () {});
+      showToast(state.autoRetract ? 'Rétractation automatique activée' : 'Rétractation automatique désactivée'); break;
     case 'sync': openSettings('synchronisation'); break;
     case 'devices': openSettings('synchronisation'); break;
     case 'help': openHelp(); break;
     case 'toggle-code': toggleCode(); break;
-    case 'toc-goto': gotoHeading(payload.heading || ''); break;
-    case 'toc-up': tocMove(payload.heading, 'up'); break;
-    case 'toc-down': tocMove(payload.heading, 'down'); break;
+    case 'toc-goto': gotoHeading(payload.heading || '', payload.anchor || ''); break;
+    case 'toc-up': tocMove(payload.heading, 'up', payload.anchor || ''); break;
+    case 'toc-down': tocMove(payload.heading, 'down', payload.anchor || ''); break;
     case 'toc-level': showToast('« ' + (payload.heading || '') + ' » passé en titre ' + (payload.level || 2)); break;
     case 'copy-link': {
       const h = payload.heading || '';
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('# ' + h).catch(() => {});
+      const target = payload.anchor ? '#ancre-' + payload.anchor : '# ' + h;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(target).catch(() => {});
       showToast('Lien du titre copié : « ' + h + ' »'); break;
     }
     case 'correct': correctReview(); break;
     case 'ignore-word': closeContextMenu(); closeSheet(); showToast('Signalement ignoré'); break;
     case 'dictionary': closeContextMenu(); closeSheet(); showToast('« allumées » ajouté au dictionnaire'); break;
+     case 'dictionary-word': closeContextMenu(); closeSheet(); openDictionaryWord(payload.word || ''); break;
+     case 'replace-word': closeContextMenu(); closeSheet(); replaceCurrentWord(payload.replacement || ''); break;
     case 'comment':
       closeContextMenu(); closeSheet();
-      promptRealComment(); break;
+      promptRealComment('comment'); break;
     case 'review-link': openRealReviewLinkDialog(payload.docId || state.docId); break;
-    case 'suggest': promptRealComment(); break;
+    case 'suggest': closeContextMenu(); closeSheet(); promptRealComment('suggest'); break;
     case 'review-flag': closeContextMenu(); closeSheet(); showToast('Passage surligné à revoir'); break;
     case 'cut': closeContextMenu(); closeSheet(); showToast('Couper — utiliser Ctrl X dans le texte'); break;
     case 'copy': closeContextMenu(); closeSheet(); copySelection(); break;
@@ -3421,20 +3678,61 @@ function setCaretAtEnd(el) {
   sel.addRange(range);
 }
 
+let lastLongPressAt = 0;
+let ghostClick = false;
+document.addEventListener('pointerdown', () => { ghostClick = false; }, true);
+document.addEventListener('click', (e) => {
+  if (!ghostClick) return;
+  ghostClick = false;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+document.addEventListener('contextmenu', (e) => {
+  if (Date.now() - lastLongPressAt < 1200) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+function wordInfoAtPoint(clientX, clientY) {
+  let range = null;
+  if (document.caretRangeFromPoint) range = document.caretRangeFromPoint(clientX, clientY);
+  else if (document.caretPositionFromPoint) { const pos = document.caretPositionFromPoint(clientX, clientY); if (pos && pos.offsetNode) { range = document.createRange(); range.setStart(pos.offsetNode, pos.offset); } }
+  if (!range) return null;
+  const node = range.startContainer;
+  if (!node || node.nodeType !== 3 || !docBody.contains(node)) return null;
+  if (node.parentElement && node.parentElement.closest('.doc-figure,.doc-attachment')) return null;
+  const info = wordAtTextOffset(node.nodeValue || '', range.startOffset);
+  if (!info) return null;
+  const r = document.createRange();
+  r.setStart(node, info.start);
+  r.setEnd(node, info.end);
+  return { word: info.word, range: r };
+}
+function synonymsSubmenu(word) {
+  if (!synonymsData) { ensureSynonyms(); return [{ note: 'Chargement des synonymes…' }]; }
+  const syns = dictionarySynonyms(synonymsData, word);
+  if (!syns.length) return [{ note: 'Aucun synonyme connu' }];
+  return syns.map(function (s) { return { label: s, action: 'replace-word', payload: { replacement: s } }; });
+}
 function attachLongPress(el, handler, opts = {}) {
   let timer = null, sx = 0, sy = 0, target = null;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
   el.addEventListener('pointerdown', (e) => {
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     if (e.button !== 0) return;
     if (state.size !== 'small' && !(opts.anyTouch && touch)) return;
+    cancel();
     sx = e.clientX; sy = e.clientY; target = e.target;
     timer = setTimeout(() => {
       timer = null;
-      handler(target);
-    }, 800);
+      lastLongPressAt = Date.now();
+      ghostClick = true;
+      handler(target, sx, sy);
+    }, touch ? 450 : 800);
   });
-  el.addEventListener('pointermove', () => clearTimeout(timer));
-  el.addEventListener('pointerup', () => clearTimeout(timer));
+  el.addEventListener('pointermove', (e) => {
+    if (timer && (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12)) cancel();
+  });
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
 }
 
 function openWordContext(target, x, y) {
@@ -3443,7 +3741,7 @@ function openWordContext(target, x, y) {
   openContextMenu('word', x, y, { word });
 }
 
-docBody.addEventListener('contextmenu', (e) => {
+docBody.addEventListener('contextmenu', async (e) => {
   e.preventDefault();
   const fig = e.target.closest('.doc-figure');
   if (fig) { selectFigure(fig, true); return; }
@@ -3456,7 +3754,6 @@ docBody.addEventListener('contextmenu', (e) => {
   const sm = e.target.closest('.spell-mark');
   if (sm) {
     state.savedRange = null;
-    if (state.size === 'small') { openSheet(sheetForContext('word', { word: sm.dataset.word || sm.textContent })); return; }
     const review = state.scenario === 'relecture' || state.reviewMarks;
     const rect = sm.getBoundingClientRect();
     if (review) openContextMenu('wordReview', rect.left - 40, rect.bottom + 22, { word: sm.dataset.word || sm.textContent });
@@ -3470,15 +3767,26 @@ docBody.addEventListener('contextmenu', (e) => {
     const r = sel.getRangeAt(0);
     if (docBody.contains(r.commonAncestorContainer)) state.savedRange = r.cloneRange();
   }
-  if (state.size === 'small') {
-    if (sel && !sel.isCollapsed) openSheet(sheetForContext('selection'));
-    else openSheet(sheetForContext('textLong'));
-    return;
-  }
   const hasSel = sel && !sel.isCollapsed && sel.toString().trim().length > 0;
-  openContextMenu('selection', e.clientX, e.clientY, { text: hasSel ? sel.toString().trim() : '' });
+     if (!hasSel) {
+     const wi = wordInfoAtPoint(e.clientX, e.clientY);
+     if (wi && wi.word) {
+       state.savedRange = wi.range.cloneRange();
+       await ensureSynonyms();
+       if (state.size === 'small') { openSheet(sheetForContext('word', { word: wi.word })); return; }
+       openContextMenu('wordPlain', e.clientX, e.clientY, { word: wi.word });
+       return;
+     }
+   }
+   openContextMenu('selection', e.clientX, e.clientY, { text: hasSel ? sel.toString().trim() : '' });
 });
 
+docBody.addEventListener('dblclick', (e) => {
+  if (e.target.closest('.doc-figure,.doc-attachment,a')) return;
+  const wi = wordInfoAtPoint(e.clientX, e.clientY);
+  if (!wi || !wi.word) return;
+  openDictionaryWord(wi.word);
+});
 docBody.addEventListener('click', (e) => {
   const fig = e.target.closest('.doc-figure');
   if (fig) { e.preventDefault(); selectFigure(fig, true); return; }
@@ -3512,16 +3820,38 @@ docBody.addEventListener('click', (e) => {
   }
 });
 
-attachLongPress(docBody, (target) => {
-  if (state.size !== 'small') return;
+// Appui long = clic droit : même menu complet, affiché près du doigt
+attachLongPress(docBody, (target, x, y) => {
   const sm = target.closest('.spell-mark');
-  if (sm) { openSheet(sheetForContext('word', { word: sm.dataset.word || sm.textContent })); return; }
+  if (sm) {
+    state.savedRange = null;
+    const word = sm.dataset.word || sm.textContent;
+    const review = state.scenario === 'relecture' || state.reviewMarks;
+    if (review) {
+      const rect = sm.getBoundingClientRect();
+      openContextMenu('wordReview', rect.left - 40, rect.bottom + 22, { word }, { touch: true });
+    } else openContextMenu('word', x, y, { word }, { touch: true });
+    return;
+  }
+  const fig = target.closest('.doc-figure');
+  if (fig) { selectFigure(fig, true); return; }
+  const att = target.closest('.doc-attachment');
+  if (att) {
+    const nm = att.querySelector('.att-info strong');
+    showToast('Fichier : ' + (nm ? nm.textContent : ''));
+    return;
+  }
+  state.savedRange = null;
   const sel = window.getSelection();
-  if (sel && !sel.isCollapsed && sel.toString().trim()) openSheet(sheetForContext('selection'));
-  else openSheet(sheetForContext('textLong'));
-});
+  if (sel && sel.rangeCount) {
+    const r = sel.getRangeAt(0);
+    if (docBody.contains(r.commonAncestorContainer)) state.savedRange = r.cloneRange();
+  }
+  const hasSel = sel && !sel.isCollapsed && sel.toString().trim().length > 0;
+  openContextMenu('selection', x, y, { text: hasSel ? sel.toString().trim() : '' }, { touch: true });
+}, { anyTouch: true });
 
-attachLongPress(titleEl, () => { if (state.size === 'small') openSheet(sheetForContext('selection')); });
+attachLongPress(titleEl, (target, x, y) => openContextMenu('selection', x, y, { text: titleEl.textContent || '' }, { touch: true }), { anyTouch: true });
 
 /* ---------- Barre d'actions mobile ---------- */
 function updateActionBar() {
@@ -3974,6 +4304,24 @@ libGrid.addEventListener('contextmenu', (e) => {
   }
 });
 
+attachLongPress(libNav, (target, x, y) => {
+  const f = target.closest('[data-lib-folder]');
+  if (!f) return;
+  const fid = f.dataset.libFolder;
+  if (fid === 'all') return;
+  openContextMenu('libFolder', x, y, { folderId: fid === 'none' ? null : fid }, { floating: true, touch: true });
+}, { anyTouch: true });
+attachLongPress(libGrid, (target, x, y) => {
+  const card = target.closest('[data-lib-id]');
+  if (card) {
+    state.library.selectedId = card.dataset.libId;
+    renderLibrary();
+    openContextMenu('libItem', x, y, { itemId: card.dataset.libId }, { floating: true, touch: true });
+  } else {
+    openContextMenu('libEmpty', x, y, {}, { floating: true, touch: true });
+  }
+}, { anyTouch: true });
+
 libSearch.addEventListener('input', () => { state.library.query = libSearch.value || ''; renderLibrary(); });
 
 libDrop.addEventListener('click', () => libFile.click());
@@ -4115,15 +4463,21 @@ function slugify(s) {
 }
 
 function currentAnchors() {
-  const d = state.docs[state.docId];
-  return d && d.toc && d.toc.length ? d.toc.slice() : ['Haut du document'];
+  const counts = {};
+  const items = Array.from(docBody.querySelectorAll('h1,h2,h3,h4')).map(function (h) {
+    const text = (h.textContent || '').trim();
+    const anchor = h.dataset.anchor || slugify(text) || 'titre';
+    const n = (counts[text] = (counts[text] || 0) + 1);
+    return { anchor: anchor, text: text, label: n > 1 ? text + ' (' + n + ')' : text };
+  }).filter(function (item) { return item.text; });
+  return items.length ? items : [{ anchor: 'haut-du-document', text: 'Haut du document', label: 'Haut du document' }];
 }
 
 function populateLinkTargets() {
   const docs = Object.values(state.docs);
   linkDoc.innerHTML = docs.map((d) => `<option value="${esc(d.id)}">${esc(d.title)}${d.folder ? ' — ' + esc(folderLabel(d.folder)) : ''}</option>`).join('');
   const anchors = currentAnchors();
-  linkAnchor.innerHTML = anchors.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  linkAnchor.innerHTML = anchors.map((a) => `<option value="${esc(a.anchor)}">${esc(a.label)}</option>`).join('');
 }
 
 function getLinkTarget() {
@@ -4139,7 +4493,8 @@ function getLinkTarget() {
     return { href: id ? 'doc:' + id : '', label: d ? d.title : '' };
   }
   const a = linkAnchor.value || '';
-  return { href: a ? '#ancre-' + slugify(a) : '', label: a };
+  const item = currentAnchors().find((x) => x.anchor === a);
+  return { href: a ? '#ancre-' + a : '', label: item ? item.text : a };
 }
 
 function updateLinkNote() {
@@ -4181,7 +4536,7 @@ function openLinkDialog(opts = {}) {
   if (opts.docId && state.docs[opts.docId]) linkDoc.value = opts.docId;
   else if (state.docs[state.docId]) linkDoc.value = state.docId;
   const anchors = currentAnchors();
-  linkAnchor.value = opts.anchor && anchors.includes(opts.anchor) ? opts.anchor : anchors[0];
+  linkAnchor.value = opts.anchor && anchors.some((a) => a.anchor === opts.anchor) ? opts.anchor : anchors[0].anchor;
   linkUrl.value = opts.url || '';
   linkText.value = initialText;
   setLinkTypeUI();
@@ -4229,8 +4584,9 @@ function insertLinkFromDialog() {
   } else {
     const a = linkAnchor.value;
     if (!a) { showToast('Choisissez une ancre'); return; }
-    href = '#ancre-' + slugify(a);
-    if (!text) text = a;
+    href = '#ancre-' + a;
+    const item = currentAnchors().find((x) => x.anchor === a);
+    if (!text) text = item ? item.text : a;
   }
   const ahtml = `<a href="${esc(href)}" data-link-kind="${type}">${esc(text)}</a>`;
   const target = state.insertTarget && state.insertTarget.isConnected ? state.insertTarget : null;
@@ -4994,7 +5350,7 @@ document.addEventListener('click', (e) => {
 /* ============================================================
    Branchements généraux
    ============================================================ */
-$('#sidebarToggle').addEventListener('click', (e) => { e.stopPropagation(); toggleSidebar(); });
+if (sidebarToggle) sidebarToggle.addEventListener('click', (e) => { e.stopPropagation(); toggleSidebar(); });
 trashLink.addEventListener('click', (e) => { e.stopPropagation(); openTrash(); });
 newFolderBtn.addEventListener('click', (e) => { e.stopPropagation(); newFolder(); });
 statusWords.addEventListener('click', (e) => { e.stopPropagation(); openPanel('analyse'); });
@@ -5049,7 +5405,30 @@ const REAL_MEDIA_FOLDER_KEY = 'media_folders_v1';
 const REAL_REVIEW_LINK_KEY = 'doc_review_links_v1';
 let realSaveTimer = null;
 let realComments = [];
+let lexiqueData = null, lexiquePromise = null, synonymsData = null, synonymsPromise = null;
+function ensureLexique() {
+  if (lexiqueData) return Promise.resolve(lexiqueData);
+  if (!lexiquePromise) {
+    lexiquePromise = import('./lexique.js?v=9.0.5').then(function (mod) {
+      try { lexiqueData = JSON.parse(mod.LEXIQUE_TEXT || '{}'); } catch (e) { lexiqueData = {}; }
+      return lexiqueData;
+    }).catch(function () { lexiquePromise = null; lexiqueData = {}; return lexiqueData; });
+  }
+  return lexiquePromise;
+}
+function ensureSynonyms() {
+  if (synonymsData) return Promise.resolve(synonymsData);
+  if (!synonymsPromise) {
+    synonymsPromise = import('./synonyms.js?v=9.0.5').then(function (mod) {
+      try { synonymsData = JSON.parse(mod.SYNONYMS_TEXT || '{}'); } catch (e) { synonymsData = {}; }
+      return synonymsData;
+    }).catch(function () { synonymsPromise = null; synonymsData = {}; return synonymsData; });
+  }
+  return synonymsPromise;
+}
+function ensureDictionaryData() { return Promise.all([ensureLexique(), ensureSynonyms()]); }
 let realReviewEntryCache = null;
+let realReviewFlags = [];
 
 function normPath(v) {
   return String(v == null ? '' : v).split('/').map(function (s) { return s.trim(); }).filter(Boolean).join('/');
@@ -5074,7 +5453,11 @@ function tocFromHtml(html) {
   try {
     const div = document.createElement('div');
     div.innerHTML = html || '';
-    return Array.from(div.querySelectorAll('h1,h2,h3')).map(function (h) { return (h.textContent || '').trim(); }).filter(Boolean);
+    ensureHeadingAnchors(div);
+    return Array.from(div.querySelectorAll('h1,h2,h3')).map(function (h) {
+      const text = (h.textContent || '').trim();
+      return text ? { text: text, anchor: h.dataset.anchor || slugify(text) || 'titre' } : null;
+    }).filter(Boolean);
   } catch (e) { return []; }
 }
 function realParseMarkdown(md) {
@@ -5337,6 +5720,7 @@ async function flushRealSave() {
   const d = state.docs[state.docId];
   if (!d) return;
   if (state.view === 'text' && !state.historyMode && !state.trashMode) {
+    ensureHeadingAnchors(docBody);
     d.html = docBody.innerHTML;
     d.title = (titleEl.textContent || '').replace(/\s+/g, ' ').trim() || 'Sans titre';
     const tmp = document.createElement('div');
@@ -5358,7 +5742,7 @@ async function flushRealSave() {
 function persistDoc() {
   const d = state.docs[state.docId];
   if (!d) return;
-  if (state.view === 'text' && !state.historyMode && !state.trashMode) d.html = docBody.innerHTML;
+  if (state.view === 'text' && !state.historyMode && !state.trashMode) { ensureHeadingAnchors(docBody); d.html = docBody.innerHTML; }
   scheduleRealSave();
 }
 function renderDoc() {
@@ -5370,6 +5754,7 @@ function renderDoc() {
   docBody.innerHTML = d.html || '<p><br></p>';
   ensureHeadingAnchors(docBody);
   hydrateRealMedia(docBody);
+  if (state.panel === 'relecture') applyDocReviewHighlights();
   if (state.view === 'code') {
     codeView.value = state.codeDraft != null ? state.codeDraft : htmlToMarkdown(d.title || 'Sans titre', docBody);
     resizeCode();
@@ -5490,10 +5875,11 @@ async function newFolder(parentFolder) {
   if (state.folders[path]) { showToast('Ce dossier existe déjà : ' + path); return; }
   state.folders[path] = { name: path, docs: [] };
   state.folderOpen[path] = true;
+  if (parent) state.folderOpen[parent] = true;
   state.customFolders = Object.keys(state.folders);
   await saveRealFolders();
   renderSidebar();
-  showToast('Dossier créé : ' + path);
+  showToast(parent ? 'Sous-dossier créé : ' + path : 'Dossier créé : ' + path);
 }
 async function renameFolder(folderId, newTitle) {
   const oldPath = normPath(folderId);
@@ -5511,11 +5897,29 @@ async function renameFolder(folderId, newTitle) {
   const parent = folderParentPath(oldPath);
   const newPath = parent ? parent + '/' + name : name;
   if (newPath === oldPath) return;
+  if (state.folders[newPath] && newPath !== oldPath) { showToast('Un dossier « ' + name + ' » existe déjà ici'); return; }
   Object.values(state.docs).forEach(function (d) {
     if (!d.folder) return;
     if (d.folder === oldPath) d.folder = newPath;
-    else if (d.folder.indexOf(oldPath + '/') === 0) d.folder = newPath + '/' + d.folder.slice(oldPath.length + 1);
+    else if (d.folder.indexOf(oldPath + '/') === 0) d.folder = newPath + d.folder.slice(oldPath.length);
   });
+  (state.trash || []).forEach(function (t) {
+    if (!t.folder) return;
+    if (t.folder === oldPath) t.folder = newPath;
+    else if (t.folder.indexOf(oldPath + '/') === 0) t.folder = newPath + t.folder.slice(oldPath.length);
+  });
+  state.customFolders = (state.customFolders || []).map(function (p) {
+    const q = normPath(p);
+    if (q === oldPath) return newPath;
+    if (q.indexOf(oldPath + '/') === 0) return newPath + q.slice(oldPath.length);
+    return q;
+  });
+  const open = {};
+  Object.keys(state.folderOpen || {}).forEach(function (k) {
+    if (k === oldPath || k.indexOf(oldPath + '/') === 0) open[newPath + k.slice(oldPath.length)] = state.folderOpen[k];
+    else open[k] = state.folderOpen[k];
+  });
+  state.folderOpen = open;
   rebuildRealFolders();
   await saveRealFolders();
   await Promise.all(Object.values(state.docs).map(function (d) { return storage.saveDoc({ id: d.id, title: d.title, markdown: d.markdown || '', createdAt: d.createdAt, updatedAt: d.updatedAt, pinned: !!d.favorite }); }));
@@ -5540,6 +5944,42 @@ async function moveDoc(docId, targetFolder) {
   await saveRealFolders();
   renderSidebar();
   showToast('Déplacé vers « ' + folderLabel(d.folder) + ' »');
+}
+async function moveFolder(folderId, targetParent) {
+  const path = normPath(folderId);
+  if (!path) return;
+  const parent = normPath(targetParent) || '';
+  if (parent === path || parent.indexOf(path + '/') === 0) { showToast('Impossible de déplacer un dossier dans lui-même'); return; }
+  if (parent === folderParentPath(path)) return;
+  const leaf = path.split('/').pop();
+  const next = parent ? parent + '/' + leaf : leaf;
+  if (state.folders && state.folders[next] && next !== path) { showToast('Un dossier « ' + leaf + ' » existe déjà à cet endroit'); return; }
+  Object.values(state.docs || {}).forEach(function (d) {
+    if (!d.folder) return;
+    if (d.folder === path) d.folder = next;
+    else if (d.folder.indexOf(path + '/') === 0) d.folder = next + d.folder.slice(path.length);
+  });
+  (state.trash || []).forEach(function (t) {
+    if (!t.folder) return;
+    if (t.folder === path) t.folder = next;
+    else if (t.folder.indexOf(path + '/') === 0) t.folder = next + t.folder.slice(path.length);
+  });
+  state.customFolders = (state.customFolders || []).map(function (p) {
+    const q = normPath(p);
+    if (q === path) return next;
+    if (q.indexOf(path + '/') === 0) return next + q.slice(path.length);
+    return q;
+  });
+  const open = {};
+  Object.keys(state.folderOpen || {}).forEach(function (k) {
+    if (k === path || k.indexOf(path + '/') === 0) open[next + k.slice(path.length)] = state.folderOpen[k];
+    else open[k] = state.folderOpen[k];
+  });
+  state.folderOpen = open;
+  rebuildRealFolders();
+  await saveRealFolders();
+  renderSidebar();
+  showToast('Dossier déplacé vers « ' + folderLabel(parent || null) + ' »');
 }
 async function favoriteDoc(docId) {
   const d = state.docs[docId];
@@ -5568,11 +6008,20 @@ async function deleteFolder(folderId) {
   const path = normPath(folderId);
   if (!path) return;
   const parent = folderParentPath(path);
+  const lift = function (p) { return parent ? parent + '/' + p.slice(path.length + 1) : p.slice(path.length + 1); };
   Object.values(state.docs).forEach(function (d) {
     if (!d.folder) return;
     if (d.folder === path) d.folder = parent || null;
-    else if (d.folder.indexOf(path + '/') === 0) d.folder = (parent ? parent + '/' : '') + d.folder.slice(path.length + 1);
+    else if (d.folder.indexOf(path + '/') === 0) d.folder = lift(d.folder);
   });
+  state.customFolders = (state.customFolders || []).map(function (p) { return normPath(p); }).filter(function (p) { return p && p !== path; }).map(function (p) { return p.indexOf(path + '/') === 0 ? lift(p) : p; });
+  const open = {};
+  Object.keys(state.folderOpen || {}).forEach(function (k) {
+    if (k === path) return;
+    if (k.indexOf(path + '/') === 0) open[lift(k)] = state.folderOpen[k];
+    else open[k] = state.folderOpen[k];
+  });
+  state.folderOpen = open;
   rebuildRealFolders();
   await saveRealFolders();
   await Promise.all(Object.values(state.docs).map(function (d) { return storage.saveDoc({ id: d.id, title: d.title, markdown: d.markdown || '', createdAt: d.createdAt, updatedAt: d.updatedAt, pinned: !!d.favorite }); }));
@@ -5774,6 +6223,7 @@ async function loadRealSettings() {
     state.realSidecar = (await storage.getSetting('sidecarComments', 'true')) !== 'false';
     state.realExport = await storage.getSetting('exportFormat', '.md et .docx');
     state.realTheme = await storage.getSetting('ui_theme', localStorage.getItem(THEME_KEY) || 'light');
+    state.autoRetract = (await storage.getSetting('ui_auto_retract', 'true')) !== 'false';
     state.autosave = state.autosave !== false;
   } catch (e) { /* valeurs par defaut */ }
 }
@@ -5823,38 +6273,234 @@ function bindRealSettings() {
   docBody.addEventListener('input', scheduleRealSave);
   codeView.addEventListener('input', scheduleRealSave);
 }
+/* ---------- Dictionnaire (panneau droit) ---------- */
+function renderDictionaryEntry(word) {
+  const host = document.getElementById('dictContent');
+  if (!host) return;
+  const key = normalizeWord(cleanWordToken(word));
+  if (!key) { host.innerHTML = '<p class="panel-note">Double-cliquez sur un mot du texte ou saisissez un mot pour afficher sa définition complète, son étymologie, ses synonymes, sa famille et des mots proches.</p>'; return; }
+  if (!lexiqueData || !synonymsData) {
+    host.innerHTML = '<p class="panel-note">Chargement du dictionnaire…</p>';
+    ensureDictionaryData().then(function () { const input = document.getElementById('dictQuery'); if (normalizeWord(cleanWordToken((input && input.value) || word)) === key) renderDictionaryEntry(word); });
+    return;
+  }
+  const found = findDictionaryEntry(lexiqueData, word);
+  const displayWord = found ? found.key : cleanWordToken(word).toLocaleLowerCase('fr');
+  const entry = found ? found.entry : null;
+  const syns = dictionarySynonyms(synonymsData, displayWord);
+  const chips = function (list) { return list.map(function (w) { return '<button type="button" class="dict-chip" data-dict-word="' + esc(w) + '">' + esc(w) + '</button>'; }).join(''); };
+  const section = function (title, body) { return '<div class="dict-section"><div class="dict-section-title">' + title + '</div>' + body + '</div>'; };
+  let html = '<div class="dict-word">' + esc(displayWord) + '</div>';
+  if (entry) {
+    html += section('Définition <span>(Littré)</span>', entry.d ? '<p class="dict-def">' + esc(entry.d) + '</p>' : '<p class="panel-note">Aucune définition disponible.</p>');
+    if (entry.e) html += section('Étymologie <span>(Littré)</span>', '<p class="dict-etymology">' + esc(entry.e) + '</p>');
+    html += section('Synonymes', syns.length ? '<div class="dict-chips">' + chips(syns) + '</div>' : '<p class="panel-note">Aucun synonyme connu.</p>');
+    if (Array.isArray(entry.f) && entry.f.length) html += section('Famille / dérivés', '<div class="dict-chips">' + chips(entry.f) + '</div>');
+    if (Array.isArray(entry.p) && entry.p.length) html += section('Mots proches / paronymes', '<div class="dict-chips">' + chips(entry.p) + '</div>');
+  } else {
+    html += '<p class="panel-note">Aucune entrée pour « ' + esc(displayWord) + ' » dans le lexique local.</p>';
+    if (syns.length) html += section('Synonymes', '<div class="dict-chips">' + chips(syns) + '</div>');
+    const nearby = nearbyDictionaryWords(lexiqueData, key, 12);
+    if (nearby.length) html += section('Mots proches dans le lexique', '<div class="dict-chips">' + chips(nearby) + '</div>');
+  }
+  host.innerHTML = html;
+}
+function openDictionaryWord(word) {
+  const val = cleanWordToken(word || '');
+  state.dictWord = val;
+  const input = document.getElementById('dictQuery');
+  if (input) input.value = val;
+  if (state.panel !== 'dictionnaire') openPanel('dictionnaire');
+  else { renderDictionaryEntry(val); applyChrome(); }
+  if (val) ensureDictionaryData().then(function () { renderDictionaryEntry(val); });
+}
 /* ---------- Commentaires et lien public de relecture ---------- */
 async function loadRealComments() {
-  if (!state.docId) { realComments = []; return; }
+  if (!state.docId) { realComments = []; realReviewFlags = []; return; }
   try {
     const raw = JSON.parse(await storage.getSetting('doc_comments_' + state.docId, '[]'));
-    realComments = Array.isArray(raw) ? raw.filter(function (c) { return c && typeof c.message === 'string'; }) : [];
+    realComments = Array.isArray(raw) ? raw.filter(function (c) { return c && typeof c.message === 'string'; }).map(normalizeComment) : [];
   } catch (e) { realComments = []; }
+  realReviewFlags = [];
+  try {
+    const rawFlags = JSON.parse(await storage.getSetting('doc_review_flags_' + state.docId, '[]'));
+    realReviewFlags = Array.isArray(rawFlags) ? rawFlags.filter(function (f) { return f && f.quote; }) : [];
+  } catch (e) { realReviewFlags = []; }
 }
 async function saveRealComments() {
   if (!state.docId) return;
   await storage.setSetting('doc_comments_' + state.docId, JSON.stringify(realComments));
 }
-function realComputeStats() {
-  const text = ((docBody && docBody.innerText) || '').replace(/\s+/g, ' ').trim();
-  const words = text ? text.split(/\s+/).filter(Boolean) : [];
-  const sentences = text ? (text.match(/[^.!?…]+[.!?…]+(?=\s|$)|[^.!?…]+$/g) || []) : [];
-  const freq = {};
-  words.forEach(function (w) {
-    const k = w.toLowerCase().replace(/^[^a-zA-ZÀ-ÿ0-9']+|[^a-zA-ZÀ-ÿ0-9']+$/g, '');
-    if (k.length < 4) return;
-    freq[k] = (freq[k] || 0) + 1;
+async function saveRealReviewFlags() {
+  if (!state.docId) return;
+  await storage.setSetting('doc_review_flags_' + state.docId, JSON.stringify(realReviewFlags));
+}
+function docTextNodes(root) {
+  const nodes = []; let full = '';
+  if (!root) return { nodes: nodes, full: full };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.nodeValue || !n.nodeValue.length) continue;
+    const pe = n.parentElement;
+    if (pe && pe.closest && pe.closest('.doc-figure,.doc-attachment')) continue;
+    nodes.push({ node: n, start: full.length });
+    full += n.nodeValue;
+  }
+  return { nodes: nodes, full: full };
+}
+function rangeFromOffsets(nodes, start, end) {
+  const locate = function (offset) {
+    for (let i = 0; i < nodes.length; i++) {
+      const info = nodes[i]; const len = info.node.nodeValue.length;
+      if (offset >= info.start && offset <= info.start + len) return { node: info.node, offset: offset - info.start };
+    }
+    return null;
+  };
+  const a = locate(start), b = locate(end);
+  if (!a || !b) return null;
+  try { const r = document.createRange(); r.setStart(a.node, a.offset); r.setEnd(b.node, b.offset); return r; } catch (e) { return null; }
+}
+function escapeRx(value) {
+  const special = '.^$*+?()[]{}|' + String.fromCharCode(92);
+  const bs = String.fromCharCode(92);
+  let out = '';
+  for (const ch of String(value)) out += special.indexOf(ch) >= 0 ? bs + ch : ch;
+  return out;
+}
+function rangesForTerm(root, term, wholeWord) {
+  const out = []; const needle = String(term || '');
+  if (!root || !needle) return out;
+  const data = docTextNodes(root); if (!data.full) return out;
+  const rx = escapeRx(needle);
+  const bs = String.fromCharCode(92);
+  let pattern;
+  try { pattern = wholeWord ? new RegExp('(?<![' + bs + 'p{L}' + bs + 'p{N}])' + rx + '(?![' + bs + 'p{L}' + bs + 'p{N}])', 'giu') : new RegExp(rx, 'gi'); }
+  catch (e) { pattern = new RegExp(rx, 'gi'); }
+  let m;
+  while ((m = pattern.exec(data.full))) {
+    const r = rangeFromOffsets(data.nodes, m.index, m.index + m[0].length);
+    if (r) out.push(r);
+    if (m.index === pattern.lastIndex) pattern.lastIndex += 1;
+  }
+  return out;
+}
+function findQuoteRange(root, quote) {
+  const q = String(quote || '').trim();
+  if (!root || !q) return null;
+  const data = docTextNodes(root); if (!data.full) return null;
+  let idx = data.full.indexOf(q); let len = q.length;
+  if (idx === -1) {
+    const bs = String.fromCharCode(92);
+    const parts = q.replace(String.fromCharCode(9), ' ').replace(String.fromCharCode(10), ' ').replace(String.fromCharCode(13), ' ').split(' ').filter(Boolean).map(escapeRx);
+    if (!parts.length) return null;
+    const m = new RegExp(parts.join(bs + 's+')).exec(data.full);
+    if (!m) return null;
+    idx = m.index; len = m[0].length;
+  }
+  return rangeFromOffsets(data.nodes, idx, idx + len);
+}
+function clearDocReviewHighlights() {
+  if (!window.CSS || !CSS.highlights || typeof CSS.highlights.delete !== 'function') return;
+  try { CSS.highlights.delete('md-comment'); CSS.highlights.delete('md-review-flag'); } catch (e) { /* ignore */ }
+}
+function applyDocReviewHighlights() {
+  if (!window.CSS || !CSS.highlights || typeof Highlight === 'undefined') return;
+  clearDocReviewHighlights();
+  if (state.panel !== 'relecture' || state.view !== 'text' || state.historyMode || state.trashMode) return;
+  const comments = new Highlight(); let cn = 0;
+  realComments.filter(function (c) { return !c.resolved && c.quote; }).forEach(function (c) {
+    rangesForTerm(docBody, c.quote, false).forEach(function (r) { comments.add(r); cn += 1; });
   });
-  const repeats = Object.keys(freq).filter(function (k) { return freq[k] > 1; }).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 12);
-  const unique = new Set(words.map(function (w) { return w.toLowerCase(); })).size;
-  return { words: words.length, sentences: sentences.length, avg: sentences.length ? (words.length / sentences.length).toFixed(1).replace('.', ',') : '0', unique, diversity: words.length ? (unique / words.length * 100).toFixed(1).replace('.', ',') : '0', repeats, freq };
+  const flags = new Highlight(); let fn = 0;
+  realReviewFlags.forEach(function (f) {
+    rangesForTerm(docBody, f.quote, false).forEach(function (r) { flags.add(r); fn += 1; });
+  });
+  try { if (cn > 0) CSS.highlights.set('md-comment', comments); if (fn > 0) CSS.highlights.set('md-review-flag', flags); } catch (e) { /* ignore */ }
+}
+function addReviewFlagFromSelection() {
+  let quote = '';
+  try { const sel = window.getSelection(); if (sel && !sel.isCollapsed) quote = String(sel.toString() || '').trim().slice(0, 300); } catch (e) { /* ignore */ }
+  if (!quote && state.savedRange) { try { quote = String(state.savedRange.toString() || '').trim().slice(0, 300); } catch (e) { /* ignore */ } }
+  if (!quote) { showToast('Sélectionnez d’abord un passage'); return; }
+  if (!realReviewFlags.some(function (f) { return f.quote === quote; })) realReviewFlags.push({ id: newId('rf'), quote: quote, createdAt: Date.now() });
+  saveRealReviewFlags().then(function () { if (state.panel !== 'relecture') openPanel('relecture'); else renderPanelContent(); applyDocReviewHighlights(); showToast('Passage surligné à revoir'); });
+}
+function removeReviewFlag(id) {
+  realReviewFlags = realReviewFlags.filter(function (f) { return f.id !== id; });
+  saveRealReviewFlags().then(function () { renderPanelContent(); applyDocReviewHighlights(); showToast('Surlignage retiré'); });
+}
+async function applyRealCommentProposal(id) {
+  const c = realComments.find(function (x) { return x.id === id; });
+  if (!c || !c.proposal) return;
+  const range = findQuoteRange(docBody, c.quote);
+  if (!range) { showToast('Passage introuvable dans le document'); return; }
+  const result = applyProposalToText(String(range.toString()), c.quote, c.proposal);
+  if (!result.applied) { showToast('Proposition identique au passage'); return; }
+  try {
+    range.deleteContents();
+    range.insertNode(document.createTextNode(result.text));
+    const parent = range.startContainer.nodeType === 3 ? range.startContainer.parentNode : range.startContainer;
+    if (parent && parent.normalize) parent.normalize();
+  } catch (e) { showToast('Application impossible'); return; }
+  c.resolved = true;
+  await saveRealComments();
+  persistDoc();
+  updateStatus();
+  renderPanelContent();
+  applyDocReviewHighlights();
+  showToast('Modification appliquée');
+}
+function clearAnalyseHighlight() {
+  state.highlightTerm = '';
+  if (window.CSS && CSS.highlights && typeof CSS.highlights.delete === 'function') {
+    try { CSS.highlights.delete('md-repeat'); } catch (e) { /* ignore */ }
+  }
+}
+function highlightInDocument(term, wholeWord, kind) {
+  const value = String(term || '');
+  if (!value) return;
+  const status = document.getElementById('analyseHighlight');
+  if (state.highlightTerm === value) {
+    clearAnalyseHighlight();
+    if (status) status.textContent = 'Surlignage effacé.';
+    return;
+  }
+  clearAnalyseHighlight();
+  const ranges = rangesForTerm(docBody, value, wholeWord);
+  if (!ranges.length) { if (status) status.textContent = 'Aucune occurrence de « ' + value + ' » dans le document.'; return; }
+  if (window.CSS && CSS.highlights && typeof Highlight !== 'undefined') {
+    try { const hl = new Highlight(); ranges.forEach(function (r) { hl.add(r); }); CSS.highlights.set('md-repeat', hl); }
+    catch (e) { try { const s = window.getSelection(); s.removeAllRanges(); s.addRange(ranges[0]); } catch (_) { /* ignore */ } }
+  } else {
+    try { const s = window.getSelection(); s.removeAllRanges(); s.addRange(ranges[0]); } catch (_) { /* ignore */ }
+  }
+  state.highlightTerm = value;
+  if (status) status.textContent = ranges.length + ' occurrence' + (ranges.length > 1 ? 's' : '') + ' surlignée' + (ranges.length > 1 ? 's' : '') + ' pour « ' + value + ' » (' + (kind === 'phrase' ? 'phrase' : 'mot') + '). Cliquez à nouveau pour effacer.';
+  try { ranges[0].startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+}
+function realComputeStats() {
+  const stats = computeStatistics(currentRealMarkdown(), { excludeStopwords: true });
+  const repeats = stats.topRepeatedWords.slice(0, 12).map(function (e) { return e[0]; });
+  const freq = {};
+  stats.repeatedWords.forEach(function (e) { freq[e[0]] = e[1]; });
+  return {
+    words: stats.totalWords,
+    sentences: stats.totalSentences,
+    avg: String(stats.averageSentenceLength.toFixed(1)).replace('.', ','),
+    unique: stats.uniqueWords,
+    diversity: String(stats.lexicalDiversity.toFixed(1)).replace('.', ','),
+    repeats: repeats,
+    freq: freq,
+    phrases: stats.longestSentences.slice(0, 5)
+  };
 }
 function renderPanelContent() {
   const d = state.docs[state.docId];
   const toc = d && d.toc ? d.toc : [];
   if (planList) {
     planList.innerHTML = toc.length
-      ? toc.map(function (t, i) { return '<li class="' + (i === 1 ? 'plan-sub' : '') + '"><button type="button" data-heading="' + esc(t) + '"><span class="plan-dot"></span>' + esc(t) + '</button></li>'; }).join('')
+      ? toc.map(function (t, i) { const e = tocEntry(t); return '<li class="' + (i === 1 ? 'plan-sub' : '') + '"><button type="button" data-heading="' + esc(e.text) + '" data-anchor="' + esc(e.anchor) + '"><span class="plan-dot"></span>' + esc(e.text) + '</button></li>'; }).join('')
       : '<li class="panel-note">Aucun titre dans ce document.</li>';
   }
   const st = realComputeStats();
@@ -5865,53 +6511,94 @@ function renderPanelContent() {
   const dds = document.querySelectorAll('.stat-list dd');
   if (dds.length >= 4) { dds[0].textContent = String(st.sentences); dds[1].textContent = st.avg + ' mots'; dds[2].textContent = String(st.unique); dds[3].textContent = st.diversity + ' %'; }
   if (repeatList) {
-    repeatList.innerHTML = st.repeats.length ? st.repeats.map(function (w) { return '<button class="repeat-row" type="button" data-repeat="' + esc(w) + '"><span>' + esc(w) + '</span><span class="repeat-count">' + st.freq[w] + '</span></button>'; }).join('') : '<div class="panel-note">Aucune répétition notable.</div>';
+    repeatList.innerHTML = st.repeats.length ? st.repeats.map(function (w) { return '<button class="repeat-row' + (state.highlightTerm === w ? ' selected' : '') + '" type="button" data-repeat="' + esc(w) + '"><span>' + esc(w) + '</span><span class="repeat-count">' + st.freq[w] + '</span></button>'; }).join('') : '<div class="panel-note">Aucune répétition notable.</div>';
   }
-  // Relecture réelle : commentaires + lien public
-  if (reviewList) {
-    const open = realComments.filter(function (c) { return !c.resolved; }).length;
-    if (reviewHead) reviewHead.textContent = 'Relecture : ' + open + ' commentaire' + (open > 1 ? 's' : '') + ' en attente, ' + realComments.length + ' au total';
-    if (!realComments.length) {
-      reviewList.innerHTML = '<div class="review-card"><div class="review-meta">Aucun commentaire</div><p class="review-text">Sélectionnez un passage dans le document puis clic droit → « Commenter ». Le lien public de relecture s’obtient par clic droit sur le document dans la liste → « Lien de relecture public ».</p></div>';
-    } else {
-      reviewList.innerHTML = realComments.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).map(function (c) {
-        const replies = Array.isArray(c.replies) ? c.replies : [];
-        return '<article class="review-card' + (c.resolved ? ' resolved' : '') + '" data-comment="' + esc(c.id) + '">' +
-          '<div class="review-meta">' + esc(c.author || 'Auteur du document') + (c.source === 'review' ? ' · relecteur' : '') + ' · ' + esc(fmtDate(c.createdAt)) + '</div>' +
-          (c.quote ? '<blockquote class="review-quote">« ' + esc(c.quote) + ' »</blockquote>' : '') +
-          '<p class="review-text">' + esc(c.message || '') + '</p>' +
-          (replies.length ? '<div class="review-replies">' + replies.map(function (r) { return '<div class="review-reply-item"><strong>' + esc(r.author || 'Auteur') + '</strong> ' + esc(r.text || '') + '</div>'; }).join('') + '</div>' : '') +
-          '<div class="review-actions">' +
-            '<button type="button" class="text-link" data-real-comment-act="reply" data-id="' + esc(c.id) + '">Répondre</button>' +
-            '<button type="button" class="text-link" data-real-comment-act="resolve" data-id="' + esc(c.id) + '">' + (c.resolved ? 'Rouvrir' : 'Résoudre') + '</button>' +
-            '<button type="button" class="text-link" data-real-comment-act="delete" data-id="' + esc(c.id) + '">Supprimer</button>' +
-          '</div>' +
-          '<div class="review-reply" hidden><input type="text" placeholder="Répondre…" aria-label="Réponse au commentaire" data-reply-input="' + esc(c.id) + '"></div>' +
-        '</article>';
-      }).join('');
-    }
-    const foot = document.querySelector('.review-foot');
-    if (foot) foot.innerHTML = 'Commentaires enregistrés dans l’application. Lien public de relecture : clic droit sur le document → « Lien de relecture public » (lecture seule, le relecteur ajoute des commentaires).';
+  const phraseListEl = document.getElementById('phraseList');
+  if (phraseListEl) {
+    phraseListEl.innerHTML = (st.phrases && st.phrases.length) ? st.phrases.map(function (p, i) {
+      const shortText = p.text.length > 70 ? p.text.slice(0, 70) + '…' : p.text;
+      return '<button class="phrase-row' + (state.highlightTerm === p.text ? ' selected' : '') + '" type="button" data-phrase="' + esc(p.text) + '"><span class="repeat-count">' + p.length + ' mots</span><span>' + (i + 1) + '. ' + esc(shortText) + '</span></button>';
+    }).join('') : '<div class="panel-note">Aucune phrase.</div>';
   }
+  if (reviewList) renderReviewPanelReal();
 }
-async function addRealComment(quote, message, author, source) {
+function renderReviewPanelReal() {
+  if (!reviewList) return;
+  const sorted = sortCommentsForReview(realComments);
+  const open = sorted.filter(function (c) { return !c.resolved; }).length;
+  if (reviewHead) reviewHead.textContent = 'Relecture : ' + open + ' commentaire' + (open > 1 ? 's' : '') + ' en attente, ' + sorted.length + ' au total, ' + realReviewFlags.length + ' surlignage' + (realReviewFlags.length > 1 ? 's' : '');
+  const flagsHtml = realReviewFlags.map(function (f) {
+    return '<article class="review-card review-flag-card" data-flag-id="' + esc(f.id) + '">' +
+      '<div class="review-meta">Surligné à revoir · ' + esc(fmtDate(f.createdAt)) + '</div>' +
+      '<blockquote class="review-quote">« ' + esc(f.quote) + ' »</blockquote>' +
+      '<div class="review-actions"><button type="button" class="text-link" data-flag-remove="' + esc(f.id) + '">Retirer le surlignage</button></div></article>';
+  }).join('');
+  const cardsHtml = sorted.length ? sorted.map(function (c) {
+    const replies = Array.isArray(c.replies) ? c.replies : [];
+    const hasProposal = c.proposal && c.proposal !== c.quote;
+    return '<article class="review-card' + (c.resolved ? ' resolved' : '') + '" data-comment="' + esc(c.id) + '">' +
+      '<div class="review-meta">' + esc(c.author || 'Auteur du document') + (c.source === 'review' ? ' · relecteur' : '') + ' · ' + esc(fmtDate(c.createdAt)) + '</div>' +
+      (c.quote ? '<blockquote class="review-quote">« ' + esc(c.quote) + ' »</blockquote>' : '') +
+      '<p class="review-text">' + esc(c.message || '') + '</p>' +
+      (hasProposal ? '<div class="review-proposal"><div class="review-proposal-label">Proposition de modification</div><div class="review-proposal-text">' + esc(c.proposal) + '</div></div>' : '') +
+      (replies.length ? '<div class="review-replies">' + replies.map(function (r) { return '<div class="review-reply-item"><strong>' + esc(r.author || 'Auteur') + '</strong> ' + esc(r.text || '') + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="review-actions">' +
+        (hasProposal && !c.resolved ? '<button type="button" class="text-link" data-real-comment-act="apply" data-id="' + esc(c.id) + '">Accepter la modification</button>' : '') +
+        '<button type="button" class="text-link" data-real-comment-act="reply" data-id="' + esc(c.id) + '">Répondre</button>' +
+        '<button type="button" class="text-link" data-real-comment-act="resolve" data-id="' + esc(c.id) + '">' + (c.resolved ? 'Rouvrir' : 'Résoudre') + '</button>' +
+        '<button type="button" class="text-link" data-real-comment-act="delete" data-id="' + esc(c.id) + '">Supprimer</button>' +
+      '</div>' +
+      '<div class="review-reply" hidden><input type="text" placeholder="Répondre…" aria-label="Réponse au commentaire" data-reply-input="' + esc(c.id) + '"></div>' +
+    '</article>';
+  }).join('') : '';
+  reviewList.innerHTML = (flagsHtml + cardsHtml) || '<div class="review-card"><div class="review-meta">Aucun commentaire</div><p class="review-text">Sélectionnez un passage puis clic droit → « Commenter », « Suggérer une modification » ou « Surligner à revoir ».</p></div>';
+  const foot = document.querySelector('.review-foot');
+  if (foot) foot.innerHTML = 'Commentaires enregistrés dans l’application. Lien public de relecture : clic droit sur le document → « Lien de relecture public » (lecture seule, le relecteur ajoute des commentaires).';
+  applyDocReviewHighlights();
+}
+async function addRealComment(quote, message, author, source, proposal) {
   if (!state.docId) return;
-  const c = { id: newId('c'), quote: String(quote || '').slice(0, 300), message: String(message || '').trim(), author: author || 'Auteur du document', resolved: false, createdAt: Date.now(), replies: [], source: source || 'local' };
+  const q = String(quote || '').slice(0, 300);
+  const p = String(proposal || '').trim().slice(0, 2000);
+  const c = { id: newId('c'), quote: q, message: String(message || '').trim(), proposal: p && p !== q ? p : '', author: author || 'Auteur du document', resolved: false, createdAt: Date.now(), replies: [], source: source || 'local' };
   if (!c.message) return;
   realComments.push(c);
   await saveRealComments();
   renderPanelContent();
   if (state.panel !== 'relecture') openPanel('relecture');
-  showToast('Commentaire ajouté');
+  showToast(c.proposal ? 'Proposition de modification ajoutée' : 'Commentaire ajouté');
 }
-async function promptRealComment() {
+function promptRealComment(mode) {
   let quote = '';
   try { const sel = window.getSelection(); if (sel && !sel.isCollapsed) quote = String(sel.toString() || '').trim().slice(0, 300); } catch (e) { /* ignore */ }
   if (!quote && state.savedRange) { try { quote = String(state.savedRange.toString() || '').trim().slice(0, 300); } catch (e) { /* ignore */ } }
   if (!quote) { showToast('Sélectionnez d’abord un passage'); openPanel('relecture'); return; }
-  const message = await realPrompt('Commenter la sélection', '« ' + quote + ' »', '', 'Commenter');
-  if (message === null) return;
-  await addRealComment(quote, message);
+  closeAllTransient();
+  const suggest = mode === 'suggest';
+  const layer = document.createElement('div');
+  layer.className = 'overlay warm-overlay real-modal-overlay';
+  layer.innerHTML = '<div class="real-modal-card" role="dialog" aria-modal="true"><h2>' + (suggest ? 'Suggérer une modification' : 'Commenter la sélection') + '</h2>' +
+    '<p class="real-modal-msg">« ' + esc(quote) + ' »</p>' +
+    '<textarea class="real-modal-input" id="real-comment-msg" rows="3" placeholder="Votre commentaire…" aria-label="Commentaire"></textarea>' +
+    '<p class="real-modal-msg" style="margin-top:10px">Proposition de modification (facultatif)</p>' +
+    '<textarea class="real-modal-input" id="real-comment-proposal" rows="3" aria-label="Proposition de modification">' + esc(suggest ? '' : quote) + '</textarea>' +
+    '<div class="real-modal-actions"><button type="button" class="btn-ghost" data-real-cancel>Annuler</button><button type="button" class="btn-primary" data-real-ok>' + (suggest ? 'Proposer' : 'Commenter') + '</button></div></div>';
+  document.body.appendChild(layer);
+  const msgEl = layer.querySelector('#real-comment-msg');
+  const propEl = layer.querySelector('#real-comment-proposal');
+  const finish = function (ok) {
+    if (!ok) { layer.remove(); return; }
+    let message = msgEl.value.trim();
+    const proposal = propEl.value.trim();
+    if (!message && (!proposal || proposal === quote)) { msgEl.focus(); return; }
+    if (!message) message = 'Modification proposée';
+    layer.remove();
+    addRealComment(quote, message, undefined, 'local', proposal !== quote ? proposal : '');
+  };
+  layer.querySelector('[data-real-cancel]').addEventListener('click', function () { finish(false); });
+  layer.querySelector('[data-real-ok]').addEventListener('click', function () { finish(true); });
+  layer.addEventListener('mousedown', function (e) { if (e.target === layer) finish(false); });
+  setTimeout(function () { if (suggest) propEl.focus(); else msgEl.focus(); }, 20);
 }
 function realReviewCfg() {
   try { return JSON.parse(localStorage.getItem('scribemd_cloud_cfg_v1') || '{}') || {}; } catch (e) { return {}; }
@@ -6048,6 +6735,17 @@ async function initRealApp() {
   bindRealSettings();
   await loadRealComments();
   renderPanelContent();
+  const dictInput = document.getElementById('dictQuery');
+  if (dictInput) dictInput.addEventListener('input', function () { state.dictWord = dictInput.value; renderDictionaryEntry(dictInput.value); });
+  const dictContent = document.getElementById('dictContent');
+  if (dictContent) dictContent.addEventListener('click', function (e) {
+    const chip = e.target.closest('[data-dict-word]');
+    if (!chip) return;
+    const w = chip.getAttribute('data-dict-word') || '';
+    if (dictInput) dictInput.value = w;
+    state.dictWord = w;
+    renderDictionaryEntry(w);
+  });
   // Actions réelles (délégation)
   document.addEventListener('click', function (e) {
     const ca = e.target.closest('[data-real-comment-act]');
@@ -6056,10 +6754,13 @@ async function initRealApp() {
       const act = ca.getAttribute('data-real-comment-act');
       const c = realComments.find(function (x) { return x.id === id; });
       if (!c) return;
-      if (act === 'resolve') { c.resolved = !c.resolved; saveRealComments().then(renderPanelContent); }
-      else if (act === 'delete') { realComments = realComments.filter(function (x) { return x.id !== id; }); saveRealComments().then(renderPanelContent); }
+      if (act === 'resolve') { c.resolved = !c.resolved; saveRealComments().then(function () { renderPanelContent(); applyDocReviewHighlights(); }); }
+      else if (act === 'delete') { realComments = realComments.filter(function (x) { return x.id !== id; }); saveRealComments().then(function () { renderPanelContent(); applyDocReviewHighlights(); }); }
+      else if (act === 'apply') { applyRealCommentProposal(id); }
       else if (act === 'reply') { const box = ca.closest('.review-card').querySelector('.review-reply'); if (box) { box.hidden = !box.hidden; if (!box.hidden) box.querySelector('input').focus(); } }
     }
+    const flagBtn = e.target.closest('[data-flag-remove]');
+    if (flagBtn) removeReviewFlag(flagBtn.getAttribute('data-flag-remove'));
   });
   reviewList && reviewList.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.matches('[data-reply-input]')) {

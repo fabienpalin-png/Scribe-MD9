@@ -93,17 +93,23 @@ export function slugifyHeading(text) {
   return base || 'titre';
 }
 
+export function uniqueAnchor(base, used) {
+  const root = base || 'titre';
+  let anchor = root, n = 2;
+  while (used[anchor]) anchor = root + '-' + (n++);
+  used[anchor] = true;
+  return anchor;
+}
+
 export function headingAnchors(blocks) {
   const list = Array.isArray(blocks) ? blocks : [];
-  const seen = {};
+  const used = {};
   const anchors = [];
   list.forEach(function (block, index) {
     if (!block) return;
     if (block.type !== 'h1' && block.type !== 'h2' && block.type !== 'h3' && block.type !== 'h4') return;
     const base = slugifyHeading(block.text || '');
-    const count = (seen[base] || 0) + 1;
-    seen[base] = count;
-    const anchor = count > 1 ? base + '-' + count : base;
+    const anchor = uniqueAnchor(base, used);
     const level = block.type === 'h1' ? 1 : (block.type === 'h2' ? 2 : (block.type === 'h3' ? 3 : 4));
     const text = String(block.text || '').replace(/[*_`\[\]]/g, '').trim();
     anchors.push({ index: index, level: level, text: text, anchor: anchor });
