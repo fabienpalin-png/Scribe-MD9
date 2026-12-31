@@ -5187,8 +5187,10 @@ async function saveRealFolders() {
   const map = {};
   Object.values(state.docs).forEach(function (d) { if (d.folder) map[d.id] = d.folder; });
   state.trash.forEach(function (t) { if (t.folder && !map[t.id]) map[t.id] = t.folder; });
+  const keys = Object.keys(state.folders || {});
+  state.customFolders = keys;
   await storage.setSetting(REAL_FOLDER_KEY, JSON.stringify(map));
-  await storage.setSetting(REAL_CUSTOM_FOLDER_KEY, JSON.stringify(Object.keys(state.folders || {})));
+  await storage.setSetting(REAL_CUSTOM_FOLDER_KEY, JSON.stringify(keys));
 }
 async function saveHistoryForDoc(id) {
   const d = state.docs[id];
@@ -5428,6 +5430,7 @@ async function newFolder(parentFolder) {
   if (state.folders[path]) { showToast('Ce dossier existe déjà : ' + path); return; }
   state.folders[path] = { name: path, docs: [] };
   state.folderOpen[path] = true;
+  state.customFolders = Object.keys(state.folders);
   await saveRealFolders();
   renderSidebar();
   showToast('Dossier créé : ' + path);
