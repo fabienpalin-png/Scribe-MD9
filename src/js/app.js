@@ -5415,14 +5415,18 @@ async function renameDoc(docId, newTitle) {
 }
 async function newFolder(parentFolder) {
   const parent = normPath(parentFolder);
-  const defaultName = 'Nouveau dossier';
+  rebuildRealFolders();
+  let defaultName = 'Nouveau dossier';
+  let n = 2;
+  while (state.folders[parent ? parent + '/' + defaultName : defaultName]) defaultName = 'Nouveau dossier ' + (n++);
   const answer = await realPrompt('Nouveau dossier', parent ? 'Sous-dossier dans « ' + parent + ' »' : 'Nom du dossier', defaultName, 'Créer');
   if (answer === null) return;
   const name = normPath(answer).replace(/\//g, ' ');
   if (!name) return;
   const path = parent ? parent + '/' + name : name;
   rebuildRealFolders();
-  if (!state.folders[path]) state.folders[path] = { name: path, docs: [] };
+  if (state.folders[path]) { showToast('Ce dossier existe déjà : ' + path); return; }
+  state.folders[path] = { name: path, docs: [] };
   state.folderOpen[path] = true;
   await saveRealFolders();
   renderSidebar();
