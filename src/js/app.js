@@ -3713,26 +3713,49 @@ function synonymsSubmenu(word) {
   return syns.map(function (s) { return { label: s, action: 'replace-word', payload: { replacement: s } }; });
 }
 function attachLongPress(el, handler, opts = {}) {
-  let timer = null, sx = 0, sy = 0, target = null;
-  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  let timer = null, sx = 0, sy = 0, target = null, lx = 0, ly = 0;
+  let armed = false, dragging = false;
+  const cancelTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const reset = () => { cancelTimer(); armed = false; dragging = false; };
+  const fire = () => { lastLongPressAt = Date.now(); ghostClick = true; handler(target, sx, sy); };
   el.addEventListener('pointerdown', (e) => {
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     if (e.button !== 0) return;
     if (state.size !== 'small' && !(opts.anyTouch && touch)) return;
-    cancel();
-    sx = e.clientX; sy = e.clientY; target = e.target;
+    reset();
+    sx = e.clientX; sy = e.clientY; lx = sx; ly = sy; target = e.target;
     timer = setTimeout(() => {
       timer = null;
+      if (!opts.hold) { fire(); return; }
       lastLongPressAt = Date.now();
-      ghostClick = true;
-      handler(target, sx, sy);
+      if (opts.onHold) opts.onHold(target, sx, sy);
+      armed = true;
     }, touch ? 450 : 800);
   });
   el.addEventListener('pointermove', (e) => {
-    if (timer && (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12)) cancel();
+    lx = e.clientX; ly = e.clientY;
+    if (timer) {
+      if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) cancelTimer();
+      return;
+    }
+    if (!armed) return;
+    if (!dragging) {
+      if (Math.abs(e.clientX - sx) <= 8 && Math.abs(e.clientY - sy) <= 8) return;
+      if (opts.onHoldDrag && opts.onHoldDrag(sx, sy) === false) { armed = false; return; }
+      dragging = true;
+    }
+    if (opts.onHoldMove) opts.onHoldMove(lx, ly);
   });
-  el.addEventListener('pointerup', cancel);
-  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('pointerup', () => {
+    cancelTimer();
+    if (dragging) { dragging = false; armed = false; if (opts.onHoldEnd) opts.onHoldEnd(lx, ly); return; }
+    if (armed) { armed = false; fire(); }
+  });
+  el.addEventListener('pointercancel', () => {
+    cancelTimer();
+    if (dragging) { dragging = false; armed = false; if (opts.onHoldEnd) opts.onHoldEnd(lx, ly); return; }
+    if (armed) { armed = false; fire(); }
+  });
 }
 
 function openWordContext(target, x, y) {
@@ -3820,6 +3843,66 @@ docBody.addEventListener('click', (e) => {
   }
 });
 
+let editorHoldSel = null;
+let editorHoldDragging = false;
+function touchCaretAt(x, y) {
+  if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+  if (document.caretPositionFromPoint) {
+    const p = document.caretPositionFromPoint(x, y);
+    if (p && p.offsetNode) { const r = document.createRange(); r.setStart(p.offsetNode, p.offset); r.collapse(true); return r; }
+  }
+  return null;
+}
+function docBodyHoldStart(target, x, y) {
+  editorHoldSel = null;
+  editorHoldDragging = false;
+  if (target.closest('.spell-mark,.doc-figure,.doc-attachment,a')) return;
+  const wi = wordInfoAtPoint(x, y);
+  if (!wi || !wi.word) return;
+  const sel = window.getSelection();
+  if (!sel) return;
+  try { sel.setBaseAndExtent(wi.range.startContainer, wi.range.startOffset, wi.range.endContainer, wi.range.endOffset); } catch (e) { return; }
+  state.savedRange = wi.range.cloneRange();
+  editorHoldSel = wi.range.cloneRange();
+}
+function docBodyHoldDrag() {
+  if (!editorHoldSel) return false;
+  editorHoldDragging = true;
+  return true;
+}
+function docBodyHoldMove(x, y) {
+  if (!editorHoldSel) return;
+  const cr = touchCaretAt(x, y);
+  if (!cr) return;
+  const node = cr.startContainer;
+  const host = node && node.nodeType === 3 ? node.parentElement : node;
+  if (!host || !docBody.contains(host)) return;
+  const sel = window.getSelection();
+  if (!sel) return;
+  try {
+    if (editorHoldSel.comparePoint(node, cr.startOffset) >= 0) {
+      sel.setBaseAndExtent(editorHoldSel.startContainer, editorHoldSel.startOffset, node, cr.startOffset);
+    } else {
+      sel.setBaseAndExtent(editorHoldSel.endContainer, editorHoldSel.endOffset, node, cr.startOffset);
+    }
+  } catch (e) { /* ignore */ }
+}
+function docBodyHoldEnd(x, y) {
+  editorHoldDragging = false;
+  editorHoldSel = null;
+  lastLongPressAt = Date.now();
+  ghostClick = true;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0);
+  if (!docBody.contains(r.commonAncestorContainer)) return;
+  state.savedRange = r.cloneRange();
+  openContextMenu('selection', x, y, { text: sel.toString().trim() }, { touch: true });
+}
+docBody.addEventListener('touchmove', (e) => {
+  if (editorHoldDragging && e.cancelable) e.preventDefault();
+}, { passive: false });
+
 // Appui long = clic droit : même menu complet, affiché près du doigt
 attachLongPress(docBody, (target, x, y) => {
   const sm = target.closest('.spell-mark');
@@ -3849,7 +3932,14 @@ attachLongPress(docBody, (target, x, y) => {
   }
   const hasSel = sel && !sel.isCollapsed && sel.toString().trim().length > 0;
   openContextMenu('selection', x, y, { text: hasSel ? sel.toString().trim() : '' }, { touch: true });
-}, { anyTouch: true });
+}, {
+  anyTouch: true,
+  hold: true,
+  onHold: docBodyHoldStart,
+  onHoldDrag: docBodyHoldDrag,
+  onHoldMove: docBodyHoldMove,
+  onHoldEnd: docBodyHoldEnd
+});
 
 attachLongPress(titleEl, (target, x, y) => openContextMenu('selection', x, y, { text: titleEl.textContent || '' }, { touch: true }), { anyTouch: true });
 

@@ -29,8 +29,10 @@ check('appui très long = glisser-déposer', app.includes('function startTouchDr
 check('déplacement de dossier', app.includes('async function moveFolder(folderId, targetParent)') && app.includes("case 'move-folder': moveFolder(payload.folderId, payload.target); break;") && app.includes("parent.indexOf(path + '/') === 0"));
 check('dépôt tactile sur dossier', app.includes('function findTouchDropTarget(') && app.includes('moveDoc(d.id, target.folder || null)') && app.includes('moveFolder(d.id, target.folder || null)') && app.includes('passive: false') && css.includes('.folder-row.drag-ghost{') && css.includes('.side-heading.drop-target{'));
 
+check('appui long glisse = selection', app.includes('function docBodyHoldStart(') && app.includes('function docBodyHoldMove(') && app.includes('function docBodyHoldEnd(') && app.includes('onHoldDrag: docBodyHoldDrag') && app.includes('if (editorHoldDragging && e.cancelable) e.preventDefault();') && app.includes('sel.setBaseAndExtent('));
 if (failures > 0) {
   console.log('md9-touch: ' + failures + ' FAILURE(S)');
   process.exit(1);
 }
+
 console.log('md9-touch: OK (' + total + ' controles)');
