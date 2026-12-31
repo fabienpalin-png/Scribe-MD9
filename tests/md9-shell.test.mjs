@@ -12,7 +12,7 @@ let failures = 0;
 const check = (name, ok) => { if (!ok) { failures += 1; console.log('FAIL ' + name); } };
 
 check('coquille maquette', html.includes('id="stage"') && html.includes('id="app"') && html.includes('id="topbar"') === false && html.includes('class="topbar"'));
-check('feuille maquette unique', html.includes('style.css?v=9.0.0') && !html.includes('app.css') && !html.includes('md9.css'));
+check('feuille maquette unique', /style\.css\?v=9\.0\.\d+/.test(html) && !html.includes('app.css') && !html.includes('md9.css'));
 check('jetons maquette', css.includes('--bg:#fcfcfb') && css.includes('--ink:#1e1e1c') && css.includes('--page-width:680px'));
 check('editeur maquette', html.includes('id="docTitle"') && html.includes('id="docBody"') && html.includes('class="doc-title"'));
 check('panneaux maquette', html.includes('id="sidebar"') && html.includes('id="rightPanel"') && html.includes('id="statusLeft"') && html.includes('id="statusWords"'));

@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ---------- Cadre / aperçu ---------- */
 .stage{
-  position:relative;width:100vw;height:100vh;background:var(--bg);overflow:hidden;
+  position:relative;width:100vw;height:100vh;height:100dvh;background:var(--bg);overflow:hidden;
 }
 body.preview-mode{
   background:var(--warm);
@@ -182,7 +182,7 @@ body.preview-mode .stage[data-size="vertical"]{
 .sidebar-search input:focus{border-color:#c4c4bd}
 .sidebar-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 0 22px;scrollbar-width:thin;scrollbar-color:#dddcd7 transparent}
 .sidebar-foot{
-  flex:none;margin-top:auto;border-top:1px solid var(--line);padding:5px 6px 6px 8px;
+  flex:none;margin-top:auto;border-top:1px solid var(--line);padding:5px 6px calc(6px + env(safe-area-inset-bottom)) 8px;
   display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:12px;color:var(--muted);
 }
 .trash-link{
@@ -221,6 +221,7 @@ body.preview-mode .stage[data-size="vertical"]{
   .doc-row,.folder-row{min-height:44px;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .trash-link,.folder-more{min-height:44px}
   .folder-more{width:44px}
+  .sidebar-foot{flex-wrap:wrap;justify-content:space-between}
   .sidebar-reveal{opacity:1 !important;transform:translate(0,-50%) !important;pointer-events:auto !important}
 }
 
@@ -844,9 +845,7 @@ body.preview-mode .demo-dock{bottom:14px}
 .stage[data-size="vertical"] .topbar{height:54px;padding:0 14px 0 10px}
 .stage[data-size="vertical"] .sidebar-toggle{display:inline-flex}
 .stage[data-size="vertical"] .sidebar{width:240px;padding:14px 10px 0}
-.stage[data-size="vertical"] .sidebar-search,
-.stage[data-size="vertical"] .side-heading,
-.stage[data-size="vertical"] .sidebar-foot{display:none}
+.stage[data-size="vertical"] .sidebar-search{display:none}
 .stage[data-size="vertical"] .app.searching .sidebar-search{display:block;padding:6px 2px 8px}
 .stage[data-size="vertical"] .sidebar-scroll{padding-top:6px}
 .stage[data-size="vertical"] .doc-row{min-height:44px;padding:0 12px;font-size:15.5px}

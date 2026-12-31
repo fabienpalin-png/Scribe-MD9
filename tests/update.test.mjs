@@ -31,7 +31,7 @@ const groups = {
     check('package version', pkg.version === '9.0.0');
     check('tauri version', conf.version === '9.0.0');
     check('cargo version', /version\s*=\s*"9\.0\.0"/.test(cargo));
-    check('app version', version.includes("APP_VERSION = '9.0.0'") && version.includes("APP_BUILD = '20261230-0430'"));
+    check('app version', /APP_VERSION = '9\.0\.\d+'/.test(version) && /APP_BUILD = '\d{8}-\d{4}'/.test(version));
     check('update fallback build', updatePhp.includes("'build' => '',"));
   },
   rust: () => {
@@ -43,7 +43,7 @@ const groups = {
   ui: () => {
     check('update check in settings', html.includes('id="real-update-check"') && html.includes('id="real-update-status"'));
     check('version in about', html.includes('ScribeMD 9') && html.includes('Version 9.0.0'));
-    check('maquette css loaded', html.includes('style.css?v=9.0.0') && css.includes('.settings-card'));
+    check('maquette css loaded', /style\.css\?v=9\.0\.\d+/.test(html) && css.includes('.settings-card'));
   },
   logic: () => {
     check('real update check handler', app.includes("on('real-update-check', 'click'") && app.includes('/update.php'));

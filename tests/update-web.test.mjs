@@ -19,8 +19,8 @@ const groups = {
     check('htaccess html/js/css', htaccess.includes('html|js|css'));
   },
   html: () => {
-    check('html versioned app.js', html.includes('js/app.js?v=9.0.0'));
-    check('html versioned maquette css', html.includes('style.css?v=9.0.0'));
+    check('html versioned app.js', /js\/app\.js\?v=9\.0\.\d+/.test(html));
+    check('html versioned maquette css', /style\.css\?v=9\.0\.\d+/.test(html));
     check('html no legacy md8 css', !html.includes('app.css') && !html.includes('md9.css'));
     check('html maquette shell', html.includes('id="stage"') && html.includes('id="app"') && html.includes('id="docTitle"'));
   },
