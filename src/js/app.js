@@ -1076,16 +1076,11 @@ docBody.addEventListener('input', () => {
       } else closeSlash();
     } else closeSlash();
   } else {
-    const sel = window.getSelection();
-    if (sel && sel.rangeCount && sel.isCollapsed) {
-      let node = sel.anchorNode;
-      const el = node && node.nodeType === 3 ? node.parentElement : node;
-      const p = el && el.closest ? el.closest('p') : null;
-      if (p && docBody.contains(p) && (p.textContent || '') === '/' && !p.querySelector('*')) {
-        $$('.slash-line', docBody).forEach((x) => x.classList.remove('slash-line'));
-        p.classList.add('slash-line');
-        openSlash('', p);
-      }
+    const block = slashBlockAtSelection();
+    if (block) {
+      $$('.slash-line', docBody).forEach((x) => x.classList.remove('slash-line'));
+      block.classList.add('slash-line');
+      openSlash('', block);
     }
   }
   const d = state.docs[state.docId];
@@ -1103,6 +1098,21 @@ codeView.addEventListener('input', () => {
 /* ============================================================
    Menu « / »
    ============================================================ */
+// Bloc contenant le curseur quand il ne contient que « / » (iOS crée des <div>, <li>, <h1>…).
+function slashBlockAtSelection() {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return null;
+  const node = sel.anchorNode;
+  const el = node && node.nodeType === 3 ? node.parentElement : node;
+  if (!el || !docBody.contains(el)) return null;
+  const block = el.closest('p,div,h1,h2,h3,h4,h5,h6,li,blockquote,pre,td,th,figcaption,dd,dt');
+  if (!block || block === docBody || !docBody.contains(block)) return null;
+  if (block.closest('.doc-figure,.doc-attachment')) return null;
+  const txt = (block.textContent || '').replace(/\u00a0/g, ' ');
+  const onlyBr = Array.prototype.every.call(block.children, (c) => c.tagName === 'BR');
+  return txt === '/' && onlyBr ? block : null;
+}
+
 function openSlash(query, p) {
   closeMainMenu(); closeContextMenu(); closeSheet();
   state.slash.open = true;
@@ -1193,6 +1203,7 @@ function insertSlash(idx) {
   const d = state.docs[state.docId];
   if (d && (state.scenario === 'slash' || canPersist())) { d.html = docBody.innerHTML; }
   syncBaseIfScenario(['slash']);
+  docBody.focus({ preventScroll: true });
   setCaretAtEnd(el);
   updateStatus();
 }
@@ -2272,12 +2283,55 @@ reviewList.addEventListener('keydown', (e) => {
   }
 });
 
+function ensureHeadingAnchors(root) {
+  if (!root) return;
+  const used = {};
+  root.querySelectorAll('h1,h2,h3,h4').forEach(function (h) {
+    const base = slugify(h.textContent || '') || 'titre';
+    let slugName = base, n = 2;
+    while (used[slugName]) slugName = base + '-' + (n++);
+    used[slugName] = true;
+    h.dataset.anchor = slugName;
+    h.id = 'ancre-' + slugName;
+  });
+}
+
 function gotoHeading(name) {
   state.drawerOpen = false;
   applyChrome();
-  if (state.panel === 'plan') { /* le panneau reste ouvert */ }
   showToast('Aller au titre : « ' + name + ' »');
-  editorScroll.scrollTo({ top: 0, behavior: 'smooth' });
+  const wanted = slugify(name || '');
+  const heads = Array.from(docBody.querySelectorAll('h1,h2,h3,h4'));
+  const el = heads.find(function (h) { return (h.dataset.anchor || '') === wanted; }) || heads.find(function (h) { return (h.textContent || '').trim() === String(name || '').trim(); });
+  if (!el) { editorScroll.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (!el.dataset.anchor) el.dataset.anchor = wanted || slugify(el.textContent || '');
+  if (!el.id) el.id = 'ancre-' + el.dataset.anchor;
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (state.view !== 'text') return;
+  docBody.focus({ preventScroll: true });
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  const sel = window.getSelection();
+  if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+}
+
+function gotoHeadingByAnchor(anchor) {
+  const a = String(anchor || '');
+  if (!a) return false;
+  const heads = Array.from(docBody.querySelectorAll('h1,h2,h3,h4'));
+  const el = heads.find(function (h) { return h.dataset.anchor === a || h.id === 'ancre-' + a; });
+  if (!el) return false;
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (state.view === 'text') {
+    docBody.focus({ preventScroll: true });
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+  }
+  return true;
 }
 
 /* ============================================================
@@ -3437,8 +3491,13 @@ docBody.addEventListener('click', (e) => {
   }
   const link = e.target.closest('a');
   if (link) {
+    const href = link.getAttribute('href') || '';
+    if (href.indexOf('#ancre-') === 0) {
+      e.preventDefault();
+      if (gotoHeadingByAnchor(href.slice(7))) return;
+    }
     e.preventDefault();
-    showToast('Lien : ' + link.textContent + ' → ' + (link.getAttribute('href') || ''));
+    showToast('Lien : ' + link.textContent + ' → ' + href);
     return;
   }
   const sm = e.target.closest('.spell-mark');
@@ -5309,6 +5368,7 @@ function renderDoc() {
   titleEl.textContent = d.title || 'Sans titre';
   if (state.historyMode || state.trashMode) { updateStatus(); return; }
   docBody.innerHTML = d.html || '<p><br></p>';
+  ensureHeadingAnchors(docBody);
   hydrateRealMedia(docBody);
   if (state.view === 'code') {
     codeView.value = state.codeDraft != null ? state.codeDraft : htmlToMarkdown(d.title || 'Sans titre', docBody);
