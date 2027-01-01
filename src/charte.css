@@ -86,7 +86,7 @@
 
 /* Editor — body */
 :root:not([data-theme="dark"]) .doc-body {
-  font-family: var(--font); font-size: 19px; line-height: 1.65; color: #1C1B19; letter-spacing: 0.005em;
+  font-family: var(--font); font-size: 19px; line-height: var(--editor-leading, 1.65); color: #1C1B19; letter-spacing: 0.005em;
 }
 :root:not([data-theme="dark"]) .doc-body p { margin: 0 0 28px; }
 
@@ -199,3 +199,6 @@
 :root:not([data-theme="dark"]) .lib-nav-label,
 :root:not([data-theme="dark"]) .version-selector label,
 :root:not([data-theme="dark"]) .platform { text-transform: none !important; font-weight: 400 !important; letter-spacing: 0.005em; }
+
+:root:not([data-theme="dark"]) .sc-toc a, :root:not([data-theme="dark"]) .help-toc a { color: #223556; text-decoration: none; }
+:root:not([data-theme="dark"]) .logo-link-row input { background: #FAF8F5; border: 1px solid #EAE6DF; border-radius: 4px; padding: 2px 4px; }

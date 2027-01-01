@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ScribeMD 9</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css?v=9.0.7">
-<link rel="stylesheet" href="charte.css?v=9.0.1">
+<link rel="stylesheet" href="style.css?v=9.0.8">
+<link rel="stylesheet" href="charte.css?v=9.0.2">
 </head>
 <body>
 
@@ -337,8 +337,8 @@
         <nav class="settings-nav" aria-label="Sections des réglages">
           <button type="button" class="settings-tab active" data-stab="ecriture">Écriture</button>
           <button type="button" class="settings-tab" data-stab="apparence">Apparence</button>
-          <button type="button" class="settings-tab" data-stab="fichiers">Fichiers</button>
-          <button type="button" class="settings-tab" data-stab="synchronisation">Synchronisation</button>
+          <button type="button" class="settings-tab" data-stab="fichiers">Sauvegarde</button>
+          <button type="button" class="settings-tab" data-stab="synchronisation">Connexion et synchronisation</button>
           <button type="button" class="settings-tab" data-stab="raccourcis">Raccourcis</button>
           <button type="button" class="settings-tab" data-stab="apropos">À propos</button>
         </nav>
@@ -362,6 +362,14 @@
             <div class="set-row">
               <label for="setWidth">Largeur de la page</label>
               <select id="setWidth"><option value="560">Étroite</option><option value="680" selected>Moyenne</option><option value="800">Large</option><option value="920">Très large</option></select>
+<div class="set-row">
+  <label for="setLineHeight">Interligne</label>
+  <select id="setLineHeight"><option value="1.4">1.4</option><option value="1.5">1.5</option><option value="1.65" selected>1.65</option><option value="1.8">1.8</option><option value="2">2</option></select>
+</div>
+<div class="set-row">
+  <label for="setColWidth">Largeur de colonne par défaut</label>
+  <select id="setColWidth"><option value="240">Étroite</option><option value="304" selected>Moyenne</option><option value="380">Large</option><option value="460">Très large</option></select>
+</div>
             </div>
             <div class="set-row">
               <label for="setSpell">Correction orthographique</label>
@@ -370,12 +378,7 @@
             <div class="set-row">
               <label for="setTypewriter">Mode machine à écrire</label>
               <input class="check" id="setTypewriter" type="checkbox">
-            </div>
-            <div class="set-row">
-              <label for="setAutosave">Enregistrement automatique</label>
-              <input class="check" id="setAutosave" type="checkbox" checked>
-            </div>
-            <p class="settings-note">Les changements s’appliquent immédiatement.</p>
+            </div>            <p class="settings-note">Les changements s’appliquent immédiatement.</p>
           </div>
 
           <div class="settings-pane" data-spanel="apparence" hidden>
@@ -386,8 +389,9 @@
           </div>
 
           <div class="settings-pane" data-spanel="fichiers" hidden>
+            <div class="set-row"><label for="setAutosave">Enregistrement automatique</label><input class="check" id="setAutosave" type="checkbox" checked></div>
             <div class="set-row"><label>Dossier local</label><span class="set-value">…\Documents\ScribeMD 9</span></div>
-            <div class="set-row"><label for="setSidecar">Commentaires à côté du .md</label><input class="check" id="setSidecar" type="checkbox" checked></div>
+            <div class="set-row"><label for="setSidecarImages">Images à côté du .md</label><input class="check" id="setSidecarImages" type="checkbox" checked></div>
             <div class="set-row"><label for="setExport">Format d’export proposé</label><select id="setExport"><option>.docx</option><option>.odt</option><option>.pdf</option><option>.html</option><option>.rtf</option><option>.txt</option><option>.epub</option><option>.tex</option><option>.json</option></select></div>
             <p class="settings-note">Chaque document est un fichier <code>.md</code> ; ses commentaires vivent dans <code>.comments.json</code>.</p>
             <div class="set-row"><label>Données de l’application</label><span class="set-value real-inline-actions"><button type="button" class="btn-ghost real-mini-btn" id="real-export-all">Exporter (JSON)</button><button type="button" class="btn-ghost real-mini-btn" id="real-import-all">Restaurer un export</button></span></div>
@@ -395,6 +399,7 @@
           </div>
 
           <div class="settings-pane" data-spanel="synchronisation" hidden>
+            <div class="sc-section-label">Gestion</div>
             <div class="set-row"><label>État</label><span class="set-value" id="real-cloud-state"><span class="conn-dot" style="display:inline-block;margin-right:8px"></span>Mode local</span></div>
             <div class="set-row"><label for="real-cloud-url">Serveur cloud</label><input class="real-input" id="real-cloud-url" type="url" placeholder="https://arts-vivants.fr/MD-Cloud" autocomplete="off" spellcheck="false"></div>
             <div class="set-row"><label for="real-cloud-email">E-mail</label><input class="real-input" id="real-cloud-email" type="email" placeholder="vous@exemple.fr" autocomplete="username"></div>
@@ -406,6 +411,7 @@
               <button type="button" class="btn-ghost real-mini-btn" id="real-cloud-devices">Appareils</button>
               <button type="button" class="btn-ghost real-mini-btn" id="real-cloud-disconnect">Déconnecter</button>
             </div>
+            <div class="set-row"><label for="real-cloud-admin">Administration</label><button type="button" class="btn-ghost real-mini-btn" id="real-cloud-admin">Ouvrir la console</button></div>
             <p class="settings-note" id="real-cloud-status">Mode local — aucune connexion requise.</p>
             <ul class="real-device-list" id="real-cloud-device-list"></ul>
             <p class="settings-note">Le serveur bêta OVH est proposé par défaut : https://arts-vivants.fr/MD-Cloud/. Hors ligne, les modifications restent gardées en local et repartent à la reconnexion.</p>
@@ -413,10 +419,57 @@
 
           <div class="settings-pane sc-pane" data-spanel="raccourcis" hidden>
             <p class="sc-intro">Tous les raccourcis sont modifiables. Cliquez sur une combinaison pour la remplacer, sur <strong>+</strong> pour en ajouter une autre à la commande, sur <strong>×</strong> pour la retirer.</p>
-            <div class="sc-list" id="scList"></div>
-            <div class="sc-foot">
-              <span class="sc-status" id="scStatus" role="status" aria-live="polite"></span>
-              <button class="btn-ghost" type="button" id="scReset">Réinitialiser les raccourcis</button>
+            <div class="sc-container">
+              <div class="sc-body">
+                <div class="sc-list" id="scList"></div>
+                <div class="sc-foot">
+                  <span class="sc-status" id="scStatus" role="status" aria-live="polite"></span>
+                  <button class="btn-ghost" type="button" id="scReset">Réinitialiser les raccourcis</button>
+                </div>
+              </div>
+              <aside class="sc-toc">
+                <h3 class="sc-toc-title">Sommaire</h3>
+                <ul class="sc-toc-list">
+                  <li data-sc-toc="Documents">Documents</li>
+                  <li data-sc-toc="Se déplacer">Se déplacer</li>
+                  <li data-sc-toc="Écrire">Écrire</li>
+                  <li data-sc-toc="Relire et régler">Relire et régler</li>
+                </ul>
+              </aside>
+            </div>
+            <div class="sc-section">
+              <h3 class="sc-group-title">Raccourcis header</h3>
+              <div class="set-row"><label for="hdr-toggle-searchBtn">Rechercher (#searchBtn)</label><input class="check" type="checkbox" id="hdr-toggle-searchBtn" checked></div>
+              <div class="set-row"><label for="hdr-toggle-newBtn">Nouveau document (#newBtn)</label><input class="check" type="checkbox" id="hdr-toggle-newBtn" checked></div>
+              <div class="set-row"><label for="hdr-toggle-reviewBtn">Relecture (#reviewBtn)</label><input class="check" type="checkbox" id="hdr-toggle-reviewBtn" checked></div>
+              <div class="set-row"><label for="hdr-toggle-codeBtn">Vue du code (#codeBtn)</label><input class="check" type="checkbox" id="hdr-toggle-codeBtn" checked></div>
+              <div class="set-row"><label for="hdr-toggle-menuBtn">Menu (#menuBtn)</label><input class="check" type="checkbox" id="hdr-toggle-menuBtn" checked></div>
+            </div>
+            <div class="sc-section">
+              <h3 class="sc-group-title">Lien logo (10 emplacements)</h3>
+              <div class="logo-links-grid">
+                <div class="logo-link-row"><label for="logo-link-label-1">Emplacement 1</label><input type="text" id="logo-link-label-1"></div>
+                <div class="logo-link-row"><label for="logo-link-url-1">URL 1</label><input type="url" id="logo-link-url-1"></div>
+                <div class="logo-link-row"><label for="logo-link-label-2">Emplacement 2</label><input type="text" id="logo-link-label-2"></div>
+                <div class="logo-link-row"><label for="logo-link-url-2">URL 2</label><input type="url" id="logo-link-url-2"></div>
+                <div class="logo-link-row"><label for="logo-link-label-3">Emplacement 3</label><input type="text" id="logo-link-label-3"></div>
+                <div class="logo-link-row"><label for="logo-link-url-3">URL 3</label><input type="url" id="logo-link-url-3"></div>
+                <div class="logo-link-row"><label for="logo-link-label-4">Emplacement 4</label><input type="text" id="logo-link-label-4"></div>
+                <div class="logo-link-row"><label for="logo-link-url-4">URL 4</label><input type="url" id="logo-link-url-4"></div>
+                <div class="logo-link-row"><label for="logo-link-label-5">Emplacement 5</label><input type="text" id="logo-link-label-5"></div>
+                <div class="logo-link-row"><label for="logo-link-url-5">URL 5</label><input type="url" id="logo-link-url-5"></div>
+                <div class="logo-link-row"><label for="logo-link-label-6">Emplacement 6</label><input type="text" id="logo-link-label-6"></div>
+                <div class="logo-link-row"><label for="logo-link-url-6">URL 6</label><input type="url" id="logo-link-url-6"></div>
+                <div class="logo-link-row"><label for="logo-link-label-7">Emplacement 7</label><input type="text" id="logo-link-label-7"></div>
+                <div class="logo-link-row"><label for="logo-link-url-7">URL 7</label><input type="url" id="logo-link-url-7"></div>
+                <div class="logo-link-row"><label for="logo-link-label-8">Emplacement 8</label><input type="text" id="logo-link-label-8"></div>
+                <div class="logo-link-row"><label for="logo-link-url-8">URL 8</label><input type="url" id="logo-link-url-8"></div>
+                <div class="logo-link-row"><label for="logo-link-label-9">Emplacement 9</label><input type="text" id="logo-link-label-9"></div>
+                <div class="logo-link-row"><label for="logo-link-url-9">URL 9</label><input type="url" id="logo-link-url-9"></div>
+                <div class="logo-link-row"><label for="logo-link-label-10">Emplacement 10</label><input type="text" id="logo-link-label-10"></div>
+                <div class="logo-link-row"><label for="logo-link-url-10">URL 10</label><input type="url" id="logo-link-url-10"></div>
+              </div>
+              <button type="button" class="btn-ghost" id="logo-links-save">Enregistrer les liens</button>
             </div>
           </div>
 
@@ -425,6 +478,7 @@
             <h3>ScribeMD 9</h3>
             <p class="settings-copy">Version 9.0.0 — décembre 2026.<br>Écrire d’abord, le reste s’efface.</p>
             <p class="settings-note">Application local-first — stockage local, synchronisation cloud optionnelle.</p>
+            <div class="set-row"><label>Mini-site</label><span class="set-value real-inline-actions"><button type="button" class="btn-ghost real-mini-btn" id="about-site">Ouvrir le mini-site</button></span></div>
             <div class="set-row"><label>Mises à jour</label><span class="set-value real-inline-actions"><button type="button" class="btn-ghost real-mini-btn" id="real-update-check">Vérifier</button></span></div>
             <p class="settings-note" id="real-update-status">Version 9.0.0.</p>
           </div>
@@ -438,6 +492,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
       <div class="help-sheet">
+        <div class="help-container">
         <h1>Raccourcis clavier</h1>
         <div class="help-grid" id="helpGrid">
           <section>
@@ -483,6 +538,18 @@
             <div class="help-row"><span>Cette aide</span><span>F1</span></div>
           </section>
         </div>
+          </div>
+        </div>
+        <aside class="help-toc">
+          <h3 class="help-toc-title">Sommaire</h3>
+          <ul class="help-toc-list">
+            <li data-help-toc="Documents">Documents</li>
+            <li data-help-toc="Se déplacer">Se déplacer</li>
+            <li data-help-toc="Écrire">Écrire</li>
+            <li data-help-toc="Relire et régler">Relire et régler</li>
+            <li>Menu principal</li>
+          </ul>
+        </aside>
       </div>
     </div>
 
@@ -505,6 +572,6 @@
   <div class="tactile-cards" id="tactileCards"></div>
 </div>
 
-<script type="module" src="js/app.js?v=9.0.7"></script>
+<script type="module" src="js/app.js?v=9.0.8"></script>
 </body>
 </html>

@@ -1574,3 +1574,26 @@ body.preview-mode .demo-dock{bottom:14px}
 /* Ajouts de contenu : clic droit uniquement (pas de bouton ni de case de création) */
 .lib-new-folder, #libNewFolder, .lib-drop { display: none !important; }
 #libGrid { min-height: 220px; }
+
+/* ---------- Panneau réglages : sc-container / sc-toc ---------- */
+.sc-container{display:grid;grid-template-columns:minmax(0,1fr)220px;gap:32px;align-items:start}
+.sc-body{min-width:0}
+.sc-toc{position:sticky;top:0;align-self:start;max-height:100%}
+.sc-toc-title{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sc-toc-list{list-style:none;margin:0;padding:0}
+.sc-toc-list li{font-size:13px;color:#4a4a45;cursor:padding:4px 0}
+.sc-section{margin-top:28px}
+.sc-section-label{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px}
+.logo-links-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.logo-link-row{display:flex;flex-direction:column;gap:4px}
+.logo-link-row label{font-size:12.5px;color:var(--muted)}
+.help-sheet{display:grid;grid-template-columns:1fr 220px;gap:32px}
+.help-container{min-width:0}
+.help-toc{position:sticky;top:0;align-self:start}
+.help-toc-title{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.help-toc-list{list-style:none;margin:0;padding:0}
+.help-toc-list li{font-size:13px;color:#4a4a45;cursor:pointer;padding:4px 0}
+@media (max-width: 760px){
+  .sc-container,.help-sheet{grid-template-columns:1fr}
+  .sc-toc,.help-toc{position:static}
+}

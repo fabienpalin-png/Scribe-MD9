@@ -3324,8 +3324,8 @@ paletteLayer.addEventListener('mousedown', (e) => { if (e.target === paletteLaye
    Réglages
    ============================================================ */
 const SETTINGS_TITLES = {
-  ecriture: 'Écriture', apparence: 'Apparence', fichiers: 'Fichiers',
-  synchronisation: 'Synchronisation', raccourcis: 'Raccourcis', apropos: 'À propos'
+  ecriture: 'Écriture', apparence: 'Apparence', fichiers: 'Sauvegarde',
+  synchronisation: 'Connexion et synchronisation', raccourcis: 'Raccourcis', apropos: 'À propos'
 };
 
 function showSettingsTab(tab) {
@@ -3388,6 +3388,19 @@ function closeHelp() {
   syncBaseIfScenario(['aide']);
 }
 $('#helpClose').addEventListener('click', closeHelp);
+
+$('#real-cloud-admin').addEventListener('click', function () {
+  const urlInput = document.getElementById('real-cloud-url');
+  const val = urlInput ? urlInput.value : '';
+  const base = String(val || 'https://arts-vivants.fr/MD-Cloud').replace(/\/+$/, '');
+  window.open(base + '/admin.php', '_blank', 'noopener');
+  showToast('Ouverture de la console Administration');
+});
+
+$('#about-site').addEventListener('click', function () {
+  window.open('https://arts-vivants.fr/jeux/MD9/', '_blank', 'noopener');
+  showToast('Ouverture du mini-site');
+});
 
 /* ============================================================
    Actions
@@ -5089,6 +5102,60 @@ scList.addEventListener('click', (e) => {
     renderShortcutsList();
   }
 });
+const scToc = document.querySelector('.sc-toc');
+scToc.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sc-toc]');
+  if (!t) return;
+  const group = t.dataset.scToc;
+  let target = null;
+  for (const r of scList.querySelectorAll('.sc-row')) {
+    const sc = state.shortcuts.find((s) => s.id === r.dataset.scRow);
+    if (sc && sc.group === group) { target = r; break; }
+  }
+  if (target && target.scrollIntoView) target.scrollIntoView({ block: 'nearest' });
+});
+
+function setHeaderVisible(id, checked) {
+  const el = document.getElementById(id);
+  if (el) el.hidden = !checked;
+  state.uiHeaderVisible[id] = !!checked;
+  storage.setSetting('ui_header_' + id, String(!!checked)).catch(function () {});
+  const menu = document.getElementById('menuBtn');
+  if (menu) menu.hidden = false;
+}
+function applyHeaderVisibility() {
+  const ids = ['searchBtn', 'newBtn', 'reviewBtn', 'codeBtn', 'menuBtn'];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = state.uiHeaderVisible[id] === false;
+  }
+  const menu = document.getElementById('menuBtn');
+  if (menu) menu.hidden = false;
+}
+
+function renderLogoLinksGrid() {
+  for (let i = 1; i <= 10; i++) {
+    const lbl = document.getElementById('logo-link-label-' + i);
+    const url = document.getElementById('logo-link-url-' + i);
+    if (!lbl || !url) continue;
+    const lk = (state.logoLinks && state.logoLinks[i - 1]) || { label: 'Emplacement libre', url: '' };
+    lbl.value = lk.label || '';
+    url.value = lk.url || '';
+  }
+}
+function saveLogoLinks() {
+  const links = [];
+  for (let i = 1; i <= 10; i++) {
+    const lbl = document.getElementById('logo-link-label-' + i);
+    const url = document.getElementById('logo-link-url-' + i);
+    links.push({ label: lbl ? lbl.value : '', url: url ? url.value : '' });
+  }
+  state.logoLinks = links;
+  storage.setSetting('ui_logo_links', JSON.stringify(links)).catch(function () {});
+  showToast('Liens logo enregistrés');
+}
+renderLogoLinksGrid();
+
 $('#scReset').addEventListener('click', () => {
   state.shortcuts = clone(DEFAULT_SHORTCUTS);
   state.scCapture = null;
@@ -6435,6 +6502,10 @@ function exportSubmenu(docId) {
 async function loadRealSettings() {
   const s = state.settings || (state.settings = {});
   s.open = false; s.tab = 'ecriture';
+    state.uiHeaderVisible = {};
+    for (const id of ['searchBtn', 'newBtn', 'reviewBtn', 'codeBtn', 'menuBtn']) {
+      state.uiHeaderVisible[id] = (await storage.getSetting('ui_header_' + id, 'true')) !== 'false';
+    }
   try {
     state.autosave = (await storage.getSetting('ui_autosave', 'true')) !== 'false';
     state.typewriter = (await storage.getSetting('ui_recenterCursor', 'false')) === 'true';
@@ -6442,6 +6513,8 @@ async function loadRealSettings() {
     state.realFont = await storage.getSetting('ui_font', "'Segoe UI', system-ui, sans-serif");
     state.realSize = parseInt(await storage.getSetting('ui_size', '17'), 10) || 17;
     state.realWidth = parseInt(await storage.getSetting('ui_width', '680'), 10) || 680;
+    state.realLeading = (await storage.getSetting('ui_leading', '1.65')) || '1.65';
+    state.sidebarWidth = parseInt(await storage.getSetting('ui_sidebar_width', '304'), 10) || 304;
     state.realAccent = await storage.getSetting('ui_accent', 'Encre');
     state.realDensity = await storage.getSetting('ui_density', 'Confortable');
     state.realSidecar = (await storage.getSetting('sidecarComments', 'true')) !== 'false';
@@ -6450,6 +6523,7 @@ async function loadRealSettings() {
       const rawLogo = await storage.getSetting('ui_logo_links', '');
       const parsed = rawLogo ? JSON.parse(rawLogo) : null;
       state.logoLinks = Array.isArray(parsed) && parsed.length === 10 ? parsed : defaultLogoLinks();
+      renderLogoLinksGrid();
     } catch (e) { state.logoLinks = defaultLogoLinks(); }
     state.realExport = await storage.getSetting('exportFormat', '.docx');
     state.realTheme = await storage.getSetting('ui_theme', localStorage.getItem(THEME_KEY) || 'light');
@@ -6461,6 +6535,7 @@ function applyRealSettings() {
   app.style.setProperty('--editor-font', state.realFont || "'Segoe UI', system-ui, sans-serif");
   app.style.setProperty('--editor-size', (state.realSize || 17) + 'px');
   app.style.setProperty('--page-width', (state.realWidth || 680) + 'px');
+  app.style.setProperty('--editor-leading', state.realLeading || '1.65');
   app.dataset.accent = String(state.realAccent || 'Encre').toLowerCase();
   app.classList.toggle('density-compact', String(state.realDensity || '').toLowerCase() === 'compacte');
   const setVal = function (id, val) { const el = document.getElementById(id); if (el) el.value = String(val); };
@@ -6476,6 +6551,11 @@ function applyRealSettings() {
   setChk('setTypewriter', !!state.typewriter);
   setChk('setAutosave', state.autosave !== false);
   setChk('setSidecar', state.realSidecar !== false);
+  setChk('setSidecarImages', state.realSidecarImages !== false);
+  setVal('setLineHeight', state.realLeading || '1.65');
+  const colVal = ['240', '304', '380', '460'].indexOf(String(state.sidebarWidth)) >= 0 ? String(state.sidebarWidth) : '304';
+  setVal('setColWidth', colVal);
+  applySidebarWidth();
   setVal('setTheme', state.realTheme === 'dark' ? 'dark' : 'light');
   applyTheme(state.realTheme === 'dark' ? 'dark' : 'light', { silent: true });
   const fontSel = document.getElementById('setFont');
@@ -6485,6 +6565,11 @@ function applyRealSettings() {
     if (!found) { const opt = document.createElement('option'); opt.value = state.realFont; opt.textContent = state.realFont.split(',')[0].replace(/['"]/g, ''); fontSel.appendChild(opt); }
     fontSel.value = state.realFont;
   }
+  for (const id of ['searchBtn', 'newBtn', 'reviewBtn', 'codeBtn', 'menuBtn']) {
+    const cb = document.getElementById('hdr-toggle-' + id);
+    if (cb) cb.checked = state.uiHeaderVisible[id] !== false;
+  }
+  applyHeaderVisibility();
   updateStatus();
 }
 function bindRealSettings() {
@@ -6499,6 +6584,12 @@ function bindRealSettings() {
   on('setAccent', 'change', function (e) { state.realAccent = e.target.value; storage.setSetting('ui_accent', state.realAccent).catch(function () {}); applyRealSettings(); showToast('Accent : ' + state.realAccent); });
   on('setDensity', 'change', function (e) { state.realDensity = e.target.value; storage.setSetting('ui_density', state.realDensity).catch(function () {}); applyRealSettings(); showToast('Densité : ' + state.realDensity); });
   on('setSidecar', 'change', function (e) { state.realSidecar = e.target.checked; storage.setSetting('sidecarComments', String(state.realSidecar)).catch(function () {}); });
+  on('setSidecarImages', 'change', function (e) { state.realSidecarImages = e.target.checked; storage.setSetting('sidecarImages', String(state.realSidecarImages)).catch(function () {}); });
+  on('setLineHeight', 'change', function (e) { state.realLeading = e.target.value; app.style.setProperty('--editor-leading', state.realLeading); storage.setSetting('ui_leading', state.realLeading).catch(function () {}); showToast('Interligne : ' + state.realLeading); });
+  on('setColWidth', 'change', function (e) { state.sidebarWidth = parseInt(e.target.value, 10) || 304; applySidebarWidth(); storage.setSetting('ui_sidebar_width', String(state.sidebarWidth)).catch(function () {}); showToast('Largeur de colonne : ' + state.sidebarWidth + ' px'); });
+  for (const id of ['searchBtn', 'newBtn', 'reviewBtn', 'codeBtn', 'menuBtn']) {
+    on('hdr-toggle-' + id, 'change', function (e) { setHeaderVisible(id, e.target.checked); });
+  }
   on('setExport', 'change', function (e) { state.realExport = e.target.value; storage.setSetting('exportFormat', state.realExport).catch(function () {}); });
   // Sauvegarde des saisies titre / corps (débounce)
   titleEl.addEventListener('input', scheduleRealSave);
