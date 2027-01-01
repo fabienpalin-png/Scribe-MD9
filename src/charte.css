@@ -116,6 +116,8 @@
 :root:not([data-theme="dark"]) .main-menu .menu-item .shortcut,
 :root:not([data-theme="dark"]) .main-menu .menu-item kbd { font-size: 13px; font-style: italic; color: #6E6D68; }
 :root:not([data-theme="dark"]) .mi-arrow { color: #6E6D68; }
+:root:not([data-theme="dark"]) .main-menu .menu-col { padding: 0 28px; }
+:root:not([data-theme="dark"]) .menu-col-left { border-right: 1px solid #EFECE6; }
 
 /* Slash menu (/ trigger) */
 :root:not([data-theme="dark"]) .slash-menu { background: #FFFFFF; border-radius: 4px; box-shadow: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03); }

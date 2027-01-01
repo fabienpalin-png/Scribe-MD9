@@ -1,0 +1,71 @@
+function mainMenuGroups() {
+  const sidecar = !!state.realSidecar;
+  const sidecarImages = state.realSidecarImages !== false;
+  const left = [
+    { label: 'Fichier', items: [
+      { label: 'Nouveau document', shortcut: scLabel('new-doc'), action: 'new-doc' },
+      { label: 'Nouveau dossier', action: 'new-folder' },
+      { label: 'Enregistrer', shortcut: scLabel('save'), action: 'save' },
+      { label: 'Importer', key: 'import', submenu: [
+        { label: 'Importer un fichier…', action: 'import' }, { sep: true },
+        { label: 'Commentaires à côté du .md', action: 'toggle-sidecar-comments', checked: sidecar },
+        { label: 'Images à côté du .md', action: 'toggle-sidecar-images', checked: sidecarImages }
+      ] },
+      { label: 'Exporter .md ou .docx', key: 'export', submenu: [
+        { label: 'Markdown (.md)', action: 'export-md' }, { label: 'Word (.docx)', action: 'export-docx' }, { sep: true },
+        { label: 'Commentaires à côté du .md', action: 'toggle-sidecar-comments', checked: sidecar },
+        { label: 'Images à côté du .md', action: 'toggle-sidecar-images', checked: sidecarImages }, { sep: true },
+        { label: 'Exporter… (tous formats)', action: 'export' }
+      ] },
+      { label: 'Corbeille (' + state.trash.length + ')', action: 'trash' },
+      { label: 'Historique', action: 'history' }
+    ] },
+    { sep: true },
+    { label: 'Écrire', items: [
+      { label: 'Analyse & Rechercher et remplacer', action: 'panel-analyse' },
+      { label: 'Relecture', action: 'panel-relecture' },
+      { label: 'Lien de relecture', action: 'review-link' },
+      { label: 'Dictionnaire & Correction orthographique', action: 'panel-dictionnaire' }
+    ] }
+  ];
+  const right = [
+    { label: 'Apparence', key: 'appearance', submenu: [
+      { header: 'Affichage' },
+      { label: 'Interligne', action: 'pref-interligne' }, { label: 'Police', action: 'pref-police' },
+      { label: 'Taille du texte', action: 'pref-taille' }, { label: 'Largeur de la page', action: 'pref-largeur' },
+      { label: 'Largeur de colonne par défaut', action: 'pref-colonne' }, { sep: true },
+      { header: 'Interface' },
+      { label: 'Mode machine à écrire', action: 'toggle-typewriter', checked: !!state.typewriter },
+      { label: 'Mode zen', action: 'zen', checked: !!state.zen },
+      { label: 'Mode clair', action: 'theme-light', checked: state.theme !== 'dark' },
+      { label: 'Mode sombre', action: 'theme-dark', checked: state.theme === 'dark' },
+      { label: 'Thème… (choix à import)', action: 'pref-theme' }
+    ] },
+    { sep: true },
+    { label: 'Paramètre', key: 'settings', submenu: [
+      { header: 'Sauvegarde' },
+      { label: 'Enregistrement automatique', action: 'toggle-autosave', checked: state.autosave !== false },
+      { label: 'Dossier local — \\Documents\\ScribeMD 9', action: 'pref-fichiers' },
+      { label: "Données de l'application — Exporter (JSON)", action: 'data-export' },
+      { label: 'Restaurer un export', action: 'data-restore' }, { sep: true },
+      { header: 'Paramètre' },
+      { label: 'Raccourcis clavier', action: 'pref-raccourcis' },
+      { label: 'Raccourcis header', action: 'pref-raccourcis-header' },
+      { label: 'Lien logo (10 emplacements)', action: 'pref-logo-links' }, { sep: true },
+      { header: 'Connexion et synchronisation' },
+      { label: 'Gestion', action: 'pref-sync' }, { label: 'État', action: 'pref-sync' },
+      { label: 'Serveur cloud', action: 'pref-sync' }, { label: 'E-mail', action: 'pref-sync' },
+      { label: 'Lien reçu (ou code)', action: 'pref-sync' }, { label: 'Administration', action: 'pref-sync' },
+      { label: 'Recevoir un lien', action: 'conn-recevoir' }, { label: 'Se connecter', action: 'conn-connect' },
+      { label: 'Déconnecter', action: 'conn-disconnect' }, { label: 'Synchroniser', action: 'conn-sync' },
+      { label: 'Mes appareils', action: 'conn-devices' }
+    ] },
+    { sep: true },
+    { label: 'Aide', action: 'help' },
+    { sep: true },
+    { label: 'À propos', key: 'about', submenu: [
+      { label: 'Mini-site', action: 'link-mini-site' }, { label: 'Mise à jour', action: 'pref-apropos' }
+    ] }
+  ];
+  return { left: left, right: right };
+}

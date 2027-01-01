@@ -61,6 +61,7 @@ const repeatList = $('#repeatList');
 const reviewList = $('#reviewList');
 const reviewHead = $('#reviewHead');
 const menuPopover = $('#menuPopover');
+const logoMenu = $('#logoMenu');
 const ctxLayer = $('#ctxLayer');
 const sheetLayer = $('#sheetLayer');
 const paletteLayer = $('#paletteLayer');
@@ -436,6 +437,9 @@ const state = {
   conn: 'sync',
   zen: false,
   mainMenuOpen: false,
+  logoMenuOpen: false,
+  logoLinks: [],
+  realSidecarImages: true,
   ctx: null,
   slash: { open: false, query: '', index: 0, items: [] },
   palette: { open: false, query: '', index: 0, items: [] },
@@ -2757,47 +2761,89 @@ function ctxItems(kind, payload = {}) {
 }
 
 function mainMenuGroups() {
-  const ecrire = [
-    { label: 'Rechercher et remplacer', action: 'search-replace' },
-    { label: 'Statistiques et répétitions', action: 'panel-analyse' },
-    { label: 'Mode relecture', action: 'panel-relecture' },
-    { label: 'Mode zen', action: 'zen' },
-    { label: 'Écriture et apparence', action: 'settings' }
-  ];
-  if (state.size === 'small') ecrire.unshift({ label: 'Vue du code Markdown', shortcut: scLabel('code-view'), action: 'toggle-code' });
-  return [
+  const sidecar = !!state.realSidecar;
+  const sidecarImages = state.realSidecarImages !== false;
+  const left = [
     { label: 'Fichier', items: [
       { label: 'Nouveau document', shortcut: scLabel('new-doc'), action: 'new-doc' },
       { label: 'Nouveau dossier', action: 'new-folder' },
-      { label: 'Importer', action: 'import' },
-      { label: 'Exporter…', action: 'export' },
       { label: 'Enregistrer', shortcut: scLabel('save'), action: 'save' },
+      { label: 'Importer', key: 'import', submenu: [
+        { label: 'Importer un fichier…', action: 'import' }, { sep: true },
+        { label: 'Commentaires à côté du .md', action: 'toggle-sidecar-comments', checked: sidecar },
+        { label: 'Images à côté du .md', action: 'toggle-sidecar-images', checked: sidecarImages }
+      ] },
+      { label: 'Exporter .md ou .docx', key: 'export', submenu: [
+        { label: 'Markdown (.md)', action: 'export-md' }, { label: 'Word (.docx)', action: 'export-docx' }, { sep: true },
+        { label: 'Commentaires à côté du .md', action: 'toggle-sidecar-comments', checked: sidecar },
+        { label: 'Images à côté du .md', action: 'toggle-sidecar-images', checked: sidecarImages }, { sep: true },
+        { label: 'Exporter… (tous formats)', action: 'export' }
+      ] },
       { label: 'Corbeille (' + state.trash.length + ')', action: 'trash' },
       { label: 'Historique', action: 'history' }
     ] },
     { sep: true },
-    { label: 'Écrire', items: ecrire },
-    { sep: true },
-    { label: 'Paramètre', items: [
-      { label: 'Affichage', key: 'display', submenu: [
-        { label: 'Mode clair', action: 'theme-light', checked: state.theme !== 'dark' },
-        { label: 'Mode sombre', action: 'theme-dark', checked: state.theme === 'dark' },
-        { sep: true },
-        { label: 'Rétractation automatique', action: 'toggle-auto-retract', checked: state.autoRetract !== false }
-      ] },
-      { label: 'Connexion et synchronisation', action: 'sync' },
-      { label: 'Mes appareils', action: 'devices' },
-      { label: 'Aide', action: 'help' }
+    { label: 'Écrire', items: [
+      { label: 'Analyse & Rechercher et remplacer', action: 'panel-analyse' },
+      { label: 'Relecture', action: 'panel-relecture' },
+      { label: 'Lien de relecture', action: 'review-link' },
+      { label: 'Dictionnaire & Correction orthographique', action: 'panel-dictionnaire' }
     ] }
   ];
+  const right = [
+    { label: 'Apparence', key: 'appearance', submenu: [
+      { header: 'Affichage' },
+      { label: 'Interligne', action: 'pref-interligne' }, { label: 'Police', action: 'pref-police' },
+      { label: 'Taille du texte', action: 'pref-taille' }, { label: 'Largeur de la page', action: 'pref-largeur' },
+      { label: 'Largeur de colonne par défaut', action: 'pref-colonne' }, { sep: true },
+      { header: 'Interface' },
+      { label: 'Mode machine à écrire', action: 'toggle-typewriter', checked: !!state.typewriter },
+      { label: 'Mode zen', action: 'zen', checked: !!state.zen },
+      { label: 'Mode clair', action: 'theme-light', checked: state.theme !== 'dark' },
+      { label: 'Mode sombre', action: 'theme-dark', checked: state.theme === 'dark' },
+      { label: 'Thème… (choix à import)', action: 'pref-theme' }
+    ] },
+    { sep: true },
+    { label: 'Paramètre', key: 'settings', submenu: [
+      { header: 'Sauvegarde' },
+      { label: 'Enregistrement automatique', action: 'toggle-autosave', checked: state.autosave !== false },
+      { label: 'Dossier local — \\Documents\\ScribeMD 9', action: 'pref-fichiers' },
+      { label: "Données de l'application — Exporter (JSON)", action: 'data-export' },
+      { label: 'Restaurer un export', action: 'data-restore' }, { sep: true },
+      { header: 'Paramètre' },
+      { label: 'Raccourcis clavier', action: 'pref-raccourcis' },
+      { label: 'Raccourcis header', action: 'pref-raccourcis-header' },
+      { label: 'Lien logo (10 emplacements)', action: 'pref-logo-links' }, { sep: true },
+      { header: 'Connexion et synchronisation' },
+      { label: 'Gestion', action: 'pref-sync' }, { label: 'État', action: 'pref-sync' },
+      { label: 'Serveur cloud', action: 'pref-sync' }, { label: 'E-mail', action: 'pref-sync' },
+      { label: 'Lien reçu (ou code)', action: 'pref-sync' }, { label: 'Administration', action: 'pref-sync' },
+      { label: 'Recevoir un lien', action: 'conn-recevoir' }, { label: 'Se connecter', action: 'conn-connect' },
+      { label: 'Déconnecter', action: 'conn-disconnect' }, { label: 'Synchroniser', action: 'conn-sync' },
+      { label: 'Mes appareils', action: 'conn-devices' }
+    ] },
+    { sep: true },
+    { label: 'Aide', action: 'help' },
+    { sep: true },
+    { label: 'À propos', key: 'about', submenu: [
+      { label: 'Mini-site', action: 'link-mini-site' }, { label: 'Mise à jour', action: 'pref-apropos' }
+    ] }
+  ];
+  return { left: left, right: right };
 }
 
 function renderMainMenu() {
-  const html = mainMenuGroups().map((g) => {
+  const groups = mainMenuGroups();
+  const colHtml = (list) => list.map((g) => {
     if (g.sep) return '<div class="menu-sep"></div>';
-    return `<div class="menu-group-label">${esc(g.label)}</div>` + menuItemsHtml(g.items);
+    if (g.submenu) return menuItemsHtml([g]);
+    if (g.action && !g.items) return menuItemsHtml([g]);
+    return '<div class="menu-group-label">' + esc(g.label) + '</div>' + menuItemsHtml(g.items || []);
   }).join('');
-  menuPopover.innerHTML = `<div class="menu main-menu" role="menu" aria-label="Menu principal">${html}</div>`;
+  menuPopover.innerHTML = '<div class="menu main-menu" role="menu" aria-label="Menu principal">' +
+    '<div class="menu-col menu-col-left">' + colHtml(groups.left) + '</div>' +
+    '<div class="menu-col menu-col-right">' + colHtml(groups.right) + '</div>' +
+    '</div>';
 }
 
 function openMainMenu() {
@@ -2817,7 +2863,7 @@ function positionMainMenu() {
   if (state.size === 'small') { pop.style.left = ''; pop.style.right = ''; pop.style.top = ''; pop.style.bottom = ''; menu.style.maxHeight = ''; return; }
   const appRect = app.getBoundingClientRect();
   const btnRect = menuBtn.getBoundingClientRect();
-  const w = menu.offsetWidth || 326;
+  const w = menu.offsetWidth || 680;
   const h = menu.offsetHeight || 520;
   const left = clamp(btnRect.right - appRect.left - w - 4, 8, appRect.width - w - 8);
   const top = clamp(btnRect.bottom - appRect.top + 6, 8, Math.max(8, appRect.height - h - 8));
@@ -2829,9 +2875,26 @@ function positionMainMenu() {
 
   // Si un sous-menu ouvert à droite dépasserait le bord de l'écran
   // (tablette iPad paysage inclus), on l'ouvre en dessous à la place.
-  const submenuWidth = 176;
+  const submenuWidth = 240;
   const submenuRight = left + w + submenuWidth;
   pop.classList.toggle('submenu-below', submenuRight > appRect.right - 8);
+}
+
+function positionLogoMenu() {
+  const pop = logoMenu;
+  const menu = pop.querySelector('.logo-menu');
+  if (!menu) return;
+  const appRect = app.getBoundingClientRect();
+  const brandEl = document.querySelector('.brand');
+  if (!brandEl) return;
+  const brandRect = brandEl.getBoundingClientRect();
+  const w = menu.offsetWidth || 260;
+  const h = menu.offsetHeight || 400;
+  const left = clamp(brandRect.left - appRect.left, 8, Math.max(8, appRect.width - w - 8));
+  const top = clamp(brandRect.bottom - appRect.top + 6, 8, Math.max(8, appRect.height - h - 8));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  menu.style.maxHeight = Math.max(140, Math.floor(appRect.height - top - 8)) + 'px';
 }
 
 function closeMainMenu() {
@@ -2841,6 +2904,59 @@ function closeMainMenu() {
   menuPopover.innerHTML = '';
   if (wasOpen && state.scenario === 'menu') syncBaseIfScenario(['menu']);
 }
+
+function defaultLogoLinks() {
+  const arr = [
+    { label: 'Mini-site', url: 'https://arts-vivants.fr/jeux/MD9/' },
+    { label: 'Code source (GitHub)', url: 'https://github.com/fabienpalin-png/Scribe-MD9' }
+  ];
+  for (let i = 2; i < 10; i++) arr.push({ label: 'Emplacement libre', url: '' });
+  return arr;
+}
+
+function renderLogoMenu() {
+  const links = Array.isArray(state.logoLinks) && state.logoLinks.length === 10 ? state.logoLinks : defaultLogoLinks();
+  state.logoLinks = links;
+  const html = links.map((lk, i) => {
+    const hint = lk.url ? 'ouvrir' : 'libre';
+    return '<button type="button" class="menu-item logo-link" data-logo-index="' + i + '"><span class="mi-text">' + esc(lk.label) + '</span><span class="mi-shortcut">' + hint + '</span></button>';
+  }).join('');
+  logoMenu.innerHTML = '<div class="menu logo-menu" role="menu" aria-label="Menu du logo">' + html + '</div>';
+}
+
+function openLogoMenu() {
+  closeMainMenu(); closeContextMenu(); closeSlash(); closeSheet(); closePalette();
+  state.logoMenuOpen = true;
+  renderLogoMenu();
+  logoMenu.hidden = false;
+  positionLogoMenu();
+}
+
+function closeLogoMenu() {
+  state.logoMenuOpen = false;
+  logoMenu.hidden = true;
+  logoMenu.innerHTML = '';
+}
+
+function toggleLogoMenu() {
+  if (state.logoMenuOpen) closeLogoMenu(); else openLogoMenu();
+}
+
+function logoMenuClick(e) {
+  const btn = e.target.closest('[data-logo-index]');
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  const idx = parseInt(btn.dataset.logoIndex, 10) || 0;
+  const lk = (state.logoLinks || [])[idx];
+  if (lk && lk.url) {
+    window.open(lk.url, '_blank', 'noopener');
+  } else {
+    showToast('Emplacement libre — à configurer dans Réglages > Raccourcis > Lien logo');
+  }
+  closeLogoMenu();
+}
+
+logoMenu.addEventListener('click', logoMenuClick);
 
 function syncBaseIfScenario(ids) {
   if (!ids.includes(state.scenario)) return;
@@ -3568,7 +3684,49 @@ function runAction(action, payload = {}) {
     case 'sync': openSettings('synchronisation'); break;
     case 'devices': openSettings('synchronisation'); break;
     case 'help': openHelp(); break;
-    case 'toggle-code': toggleCode(); break;
+    case 'panel-dictionnaire': openPanel('dictionnaire'); break;
+    case 'toggle-sidecar-comments':
+      state.realSidecar = !state.realSidecar;
+      { const el = document.getElementById('setSidecar'); if (el) el.checked = state.realSidecar; }
+      storage.setSetting('sidecarComments', String(state.realSidecar)).catch(function () {});
+      showToast(state.realSidecar ? 'Commentaires à côté du .md activés' : 'Commentaires à côté du .md désactivés');
+      break;
+    case 'toggle-sidecar-images':
+      state.realSidecarImages = state.realSidecarImages === false;
+      { const el = document.getElementById('setSidecarImages'); if (el) el.checked = state.realSidecarImages; }
+      storage.setSetting('sidecarImages', String(state.realSidecarImages)).catch(function () {});
+      showToast(state.realSidecarImages ? 'Images à côté du .md activées' : 'Images à côté du .md désactivées');
+      break;
+    case 'toggle-typewriter':
+      state.typewriter = !state.typewriter;
+      applyChrome();
+      { const el = document.getElementById('setTypewriter'); if (el) el.checked = state.typewriter; }
+      storage.setSetting('ui_recenterCursor', String(state.typewriter)).catch(function () {});
+      showToast(state.typewriter ? 'Mode machine à écrire activé' : 'Mode machine à écrire désactivé');
+      break;
+    case 'toggle-autosave':
+      state.autosave = !state.autosave;
+      { const el = document.getElementById('setAutosave'); if (el) el.checked = state.autosave; }
+      storage.setSetting('ui_autosave', String(state.autosave)).catch(function () {});
+      updateStatus();
+      showToast(state.autosave ? 'Enregistrement automatique activé' : 'Enregistrement automatique désactivé');
+      break;
+    case 'pref-interligne': case 'pref-police': case 'pref-taille': case 'pref-largeur': case 'pref-colonne':
+      openSettings('ecriture'); break;
+    case 'pref-theme': openSettings('apparence'); break;
+    case 'pref-fichiers': openSettings('fichiers'); break;
+    case 'data-export': { const b = document.getElementById('real-export-all'); if (b) b.click(); break; }
+    case 'data-restore': { const b = document.getElementById('real-import-all'); if (b) b.click(); break; }
+    case 'pref-raccourcis': case 'pref-raccourcis-header': case 'pref-logo-links':
+      openSettings('raccourcis'); break;
+    case 'pref-sync': openSettings('synchronisation'); break;
+    case 'conn-recevoir': { const b = document.getElementById('real-cloud-request'); if (b) b.click(); showToast('Recevoir un lien'); break; }
+    case 'conn-connect': { const b = document.getElementById('real-cloud-connect'); if (b) b.click(); break; }
+    case 'conn-disconnect': { const b = document.getElementById('real-cloud-disconnect'); if (b) b.click(); break; }
+    case 'conn-sync': { const b = document.getElementById('real-cloud-sync'); if (b) b.click(); break; }
+    case 'conn-devices': { const b = document.getElementById('real-cloud-devices'); if (b) b.click(); break; }
+    case 'link-mini-site': window.open('https://arts-vivants.fr/jeux/MD9/', '_blank', 'noopener'); break;
+    case 'pref-apropos': openSettings('apropos'); break;
     case 'toc-goto': gotoHeading(payload.heading || '', payload.anchor || ''); break;
     case 'toc-up': tocMove(payload.heading, 'up', payload.anchor || ''); break;
     case 'toc-down': tocMove(payload.heading, 'down', payload.anchor || ''); break;
@@ -5347,12 +5505,13 @@ function applyScenario(name, opts = {}) {
    Fermetures, Échap, raccourcis clavier
    ============================================================ */
 function closeAllTransient() {
-  closeMainMenu(); closeContextMenu(); closeSlash(); closePalette(); closeSettings(); closeHelp(); closeSheet(); closeTrash();
+  closeMainMenu(); closeContextMenu(); closeSlash(); closePalette(); closeSettings(); closeHelp(); closeSheet(); closeTrash(); closeLogoMenu();
 }
 
 function handleEscape() {
   if (state.sheet) { closeSheet(); return; }
   if (state.ctx) { closeContextMenu(); return; }
+  if (state.logoMenuOpen) { closeLogoMenu(); return; }
   if (state.mainMenuOpen) { closeMainMenu(); return; }
   if (state.slash.open) { closeSlash(); return; }
   if (state.palette.open) { closePalette(); return; }
@@ -5436,6 +5595,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#syncWrap')) syncWrap.classList.remove('tip-open');
   if (state.inspectorOpen && !e.target.closest('#figureInspector') && !e.target.closest('.doc-figure')) closeFigureInspector();
   if (state.mainMenuOpen && !e.target.closest('#menuPopover') && !e.target.closest('#menuBtn')) closeMainMenu();
+  if (state.logoMenuOpen && !e.target.closest('#logoMenu') && !e.target.closest('.brand')) closeLogoMenu();
   if (state.slash.open && !e.target.closest('#slashMenu') && !e.target.closest('#docBody') && !e.target.closest('#docTitle')) closeSlash();
   if (state.demoOpen && !e.target.closest('#demoDock')) {
     state.demoOpen = false; demoPanel.hidden = true; demoToggle.setAttribute('aria-expanded', 'false');
@@ -5457,6 +5617,9 @@ reviewBtn.addEventListener('click', (e) => {
   if (state.panel === 'relecture') { closePanel(); focusEditor(); } else { openPanel('relecture'); }
 });
 menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMainMenu(); });
+document.querySelector('.brand').addEventListener('click', (e) => {
+  if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); toggleLogoMenu(); }
+});
 connRetry.addEventListener('click', (e) => { e.stopPropagation(); retryConn(); });
 // Le point est visible ; le texte s'affiche au survol, au focus clavier ou au toucher.
 syncWrap.addEventListener('click', (e) => {
@@ -6282,6 +6445,12 @@ async function loadRealSettings() {
     state.realAccent = await storage.getSetting('ui_accent', 'Encre');
     state.realDensity = await storage.getSetting('ui_density', 'Confortable');
     state.realSidecar = (await storage.getSetting('sidecarComments', 'true')) !== 'false';
+    state.realSidecarImages = (await storage.getSetting('sidecarImages', 'true')) !== 'false';
+    try {
+      const rawLogo = await storage.getSetting('ui_logo_links', '');
+      const parsed = rawLogo ? JSON.parse(rawLogo) : null;
+      state.logoLinks = Array.isArray(parsed) && parsed.length === 10 ? parsed : defaultLogoLinks();
+    } catch (e) { state.logoLinks = defaultLogoLinks(); }
     state.realExport = await storage.getSetting('exportFormat', '.docx');
     state.realTheme = await storage.getSetting('ui_theme', localStorage.getItem(THEME_KEY) || 'light');
     state.autoRetract = (await storage.getSetting('ui_auto_retract', 'true')) !== 'false';
