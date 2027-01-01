@@ -422,6 +422,9 @@ function md8_migrate_schema(PDO $pdo): void
     if (!md8_column_exists($pdo, 'md8_users', 'quota_bytes')) {
         $pdo->exec('ALTER TABLE md8_users ADD COLUMN quota_bytes BIGINT UNSIGNED NOT NULL DEFAULT 67108864 AFTER role');
     }
+    if (!md8_column_exists($pdo, 'md8_reviews', 'reviewer_email')) {
+        $pdo->exec("ALTER TABLE md8_reviews ADD COLUMN reviewer_email VARCHAR(190) NOT NULL DEFAULT '' AFTER reviewer");
+    }
 }
 
 function md8_audit(PDO $pdo, string $actor, string $action, string $target = '', string $details = ''): void

@@ -12,6 +12,17 @@
   }
   var comments = Array.isArray(payload.comments) ? payload.comments.slice() : [];
   var selectedQuote = '';
+  var reviewerEmail = payload.reviewer_email || '';
+  var proposedPseudo = '';
+  if (reviewerEmail) {
+    var at = reviewerEmail.indexOf('@');
+    proposedPseudo = at > 0 ? reviewerEmail.slice(0, at) : reviewerEmail;
+  } else {
+    proposedPseudo = payload.reviewer || 'Lecteur';
+  }
+  var storageKey = 'md8_review_pseudo_' + payload.token;
+  var savedPseudo = localStorage.getItem(storageKey);
+  var initialPseudo = savedPseudo || proposedPseudo;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -141,9 +152,10 @@
 
   function commentCard(comment) {
     var resolved = Boolean(comment.resolved);
+    var author = comment.author || initialPseudo || 'Auteur du document';
     return '<article class="comment' + (resolved ? ' is-resolved' : '') + '">' +
       '<div class="comment-head"><span class="badge">' + (resolved ? 'Résolu' : 'Commentaire') + '</span>' +
-        '<span>' + escapeHtml(comment.author || 'Auteur du document') + ' · ' + escapeHtml(formatDate(comment.createdAt)) + '</span></div>' +
+        '<span>' + escapeHtml(author) + ' · ' + escapeHtml(formatDate(comment.createdAt)) + '</span></div>' +
       (comment.quote ? '<blockquote class="quote">« ' + escapeHtml(comment.quote) + ' »</blockquote>' : '') +
       '<p class="message">' + escapeHtml(comment.message || '') + '</p>' +
       (comment.proposal && comment.proposal !== comment.quote
@@ -244,7 +256,7 @@
       fetch(payload.actionUrl || '', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ author: author, quote: selectedQuote, message: message })
+        body: JSON.stringify({ author: author, reviewer_email: reviewerEmail, quote: selectedQuote, message: message })
       }).then(function (res) {
         return res.json().then(function (data) { return { ok: res.ok, data: data }; });
       }).then(function (result) {
@@ -255,6 +267,7 @@
           var quoteEl = document.getElementById('review-selected-quote');
           if (quoteEl) quoteEl.textContent = '';
           if (statusEl) statusEl.textContent = 'Commentaire enregistré sur le serveur.';
+          localStorage.setItem(storageKey, initialPseudo);
           refreshComments();
         } else {
           if (statusEl) statusEl.textContent = (result.data && (result.data.error || result.data.message)) || 'Enregistrement impossible.';

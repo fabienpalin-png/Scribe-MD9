@@ -142,6 +142,7 @@ $payload = [
     'token' => $token,
     'title' => (string) $review['title'],
     'reviewer' => (string) $review['reviewer'],
+    'reviewer_email' => (string) ($review['reviewer_email'] ?? ''),
     'markdown' => (string) ($review['markdown'] ?? ''),
     'images' => $images,
     'comments' => $comments,

@@ -67,7 +67,10 @@ formulaires, mots de passe hachés `password_hash()`.
 | `POST sync.php?action=pull` | `{deviceId}` (Bearer) | `{revision, data}` |
 | `POST sync.php?action=push` | `{deviceId, baseRevision, data}` (Bearer) | `{revision}` ou `409 {revision, data}` |
 | `GET invite.php?code=…` | — | page de création de compte par invitation |
-| `POST md8_review_api.php?action=create` | `{docId,title,markdown,images,reviewer,comments}` (Bearer) | `{token, url, expires_at}` |
+| `POST md8_review_api.php?action=create` | `{docId,title,markdown,images,reviewer,reviewer_email,send_email,email_message,comments}` (Bearer) | `{token, url, expires_at, email_sent}` — crée un lien de relecture ; si `send_email` est vrai, un e-mail au relecteur contient le lien et le message `email_message` (modifiable) |
+| `POST md8_review_api.php?action=list` | `{doc_id?}` (Bearer) | `{reviews:[{token,docId,title,reviewer,reviewerEmail,closed,…}]}` |
+| `POST md8_review_api.php?action=revoke` | `{token}` (Bearer) | `{ok, closed:true}` — clôture le lien côté serveur (`closed_at`) |
+| `POST md8_review_api.php?action=renew` | `{token}` (Bearer) | `{ok, closed:false}` — rouvre le lien (`closed_at=NULL`) |
 | `GET review.php?t=…` | — | page de relecture hébergée (contenu lecture seule + commentaires) |
 | `POST review.php?t=…&action=comment` | `{author, quote, message}` | `{ok, comment}` (enregistré en base) |
 
@@ -86,11 +89,15 @@ l'utilisateur est vérifié à chaque `push` (`413 Quota de stockage depasse`).
 ## Liens de relecture hébergés
 
 `md8_review_api.php?action=create` (authentifié Bearer) crée une ligne `md8_reviews` avec un
-jeton aléatoire, le contenu Markdown, les images (data URL) et les commentaires initiaux
-(`md8_review_comments`). Le lien public `review.php?t=…` affiche tout le contenu en lecture seule
-et n'active que les commentaires ; chaque commentaire envoyé est enregistré côté serveur et
-réapparaît après rechargement. Durée par défaut : 30 jours (`expires_days` 1–365). En l'absence
-de serveur connecté, l'application retombe sur la page autonome `review.html#data=…`.
+jeton aléatoire, le contenu Markdown, les images (data URL), le relecteur nommé et son e-mail
+(`reviewer_email`), et les commentaires initiaux (`md8_review_comments`). Si l'auteur l'a demandé
+(`send_email`), un e-mail est envoyé au relecteur avec le lien et le message personnalisé
+(`email_message`, modifiable avant envoi). Le lien public `review.php?t=…` affiche tout le contenu
+en lecture seule et n'active que les commentaires ; chaque commentaire envoyé est enregistré côté
+serveur et réapparaît après rechargement. La page de relecture pré-remplit le nom du commentateur
+avec un pseudo dérivé de l'e-mail du relecteur (mémorisé dans le navigateur). Durée par défaut :
+90 jours (`expires_days` 1–365). L'auteur peut révoquer (`closed_at`) ou renouveler un lien depuis
+le panneau de relecture ; les liens autonomes locaux (`review.html#data=…`) ne sont plus créés.
 
 ## Demandes de test et mises à jour
 

@@ -1,0 +1,199 @@
+/* ============================================================
+   ScribeMD 9 — Charte graphique « Le mot juste »
+   Injection après style.css ; thème clair seulement via :root:not([data-theme="dark"])
+   ============================================================ */
+
+/* --- @font-face (non scopé) --- */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('fonts/cormorant-garamond-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('fonts/cormorant-garamond-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC;
+}
+@font-face {
+  font-family: 'Newsreader';
+  src: url('fonts/newsreader-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC;
+}
+@font-face {
+  font-family: 'Newsreader';
+  src: url('fonts/newsreader-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC;
+}
+
+/* --- :root token remapping (non scopé) — table 8.3 --- */
+:root {
+  --bg: #FAF8F5;
+  --paper: #FFFFFF;
+  --ink: #141413;
+  --text: #1C1B19;
+  --soft: #6E6D68;
+  --muted: #7B7A75;
+  --faint: #94938D;
+  --line: #EAE6DF;
+  --line-strong: #DDD8CE;
+  --hover: #F1F3F6;
+  --active: #EBEEF2;
+  --highlight: #F1ECE2;
+  --warm: #F1ECE2;
+  --green: #3B9A5E;
+  --blue: #223556;
+  --orange: #B9965B;
+  --red: #D34A43;
+  --font: 'Newsreader', 'EB Garamond', 'Lora', Garamond, Georgia, serif;
+  --editor-font: var(--font);
+  --editor-size: 19px;
+  --page-width: 560px;
+  --shadow-menu: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03);
+  --shadow-soft: 0 2px 8px rgba(20,20,19,.03);
+}
+
+/* --- Component overrides (light theme only) --- */
+
+/* Topbar */
+:root:not([data-theme="dark"]) .topbar { border-bottom: 1px solid #EAE6DF; }
+:root:not([data-theme="dark"]) .brand-name { font-size: 12px; font-weight: 400; color: #6E6D68; }
+
+/* Sidebar */
+:root:not([data-theme="dark"]) .sidebar { background: #FAF8F5; border-right: 1px solid #EAE6DF; }
+:root:not([data-theme="dark"]) .doc-row.selected,
+:root:not([data-theme="dark"]) .folder-row.selected { background: #F1F3F6; border-radius: 4px; }
+:root:not([data-theme="dark"]) .side-heading,
+:root:not([data-theme="dark"]) .folder-row,
+:root:not([data-theme="dark"]) .doc-row { color: #141413; font-weight: 400; }
+
+/* Editor — title */
+:root:not([data-theme="dark"]) .doc-title {
+  font-family: 'Cormorant Garamond', 'EB Garamond', 'Playfair Display', Georgia, serif;
+  font-weight: 400; font-size: 52px; line-height: 1.15; letter-spacing: -0.015em; color: #141413; margin-bottom: 36px;
+}
+
+/* Editor — body */
+:root:not([data-theme="dark"]) .doc-body {
+  font-family: var(--font); font-size: 19px; line-height: 1.65; color: #1C1B19; letter-spacing: 0.005em;
+}
+:root:not([data-theme="dark"]) .doc-body p { margin: 0 0 28px; }
+
+/* Highlight / selection / mark */
+:root:not([data-theme="dark"]) mark,
+:root:not([data-theme="dark"]) .hl-repeat,
+:root:not([data-theme="dark"]) .hl-sentence {
+  background-color: #F1ECE2; border-bottom: 1px solid #C5B89E; padding: 2px 4px; border-radius: 2px; color: inherit;
+}
+:root:not([data-theme="dark"]) ::selection { background: #F1ECE2; }
+
+/* Blockquotes */
+:root:not([data-theme="dark"]) .doc-body blockquote {
+  color: #223556; border-left: 2px solid #EAE6DF; padding-left: 16px; margin: 0 0 21px;
+}
+
+/* Main menu (floating from #menuBtn) */
+:root:not([data-theme="dark"]) .menu-popover .main-menu {
+  background: #FFFFFF; border-top: 2px solid #B9965B; border-left: 1px solid #EAE6DF;
+  border-right: 1px solid #EAE6DF; border-bottom: 1px solid #EAE6DF; border-radius: 4px;
+  box-shadow: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03);
+}
+:root:not([data-theme="dark"]) .main-menu .menu-group-label {
+  font-size: 26px; font-style: italic; font-weight: 400; color: #141413; margin-bottom: 22px;
+}
+:root:not([data-theme="dark"]) .main-menu .menu-item { font-size: 16px; font-weight: 400; color: #1C1B19; padding: 9px 28px; }
+:root:not([data-theme="dark"]) .main-menu .menu-item .shortcut,
+:root:not([data-theme="dark"]) .main-menu .menu-item kbd { font-size: 13px; font-style: italic; color: #6E6D68; }
+:root:not([data-theme="dark"]) .mi-arrow { color: #6E6D68; }
+
+/* Slash menu (/ trigger) */
+:root:not([data-theme="dark"]) .slash-menu { background: #FFFFFF; border-radius: 4px; box-shadow: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03); }
+:root:not([data-theme="dark"]) .slash-menu .menu-item { font-size: 15px; color: #1C1B19; padding: 10px 16px; }
+:root:not([data-theme="dark"]) .slash-menu .menu-item.selected,
+:root:not([data-theme="dark"]) .slash-menu .menu-item:hover { background: #F1F3F6; }
+:root:not([data-theme="dark"]) .slash-menu .mi-shortcut { font-size: 13px; font-style: italic; color: #6E6D68; }
+
+/* Context menus */
+:root:not([data-theme="dark"]) .ctx-menu { background: #FFFFFF; border-radius: 4px; box-shadow: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03); }
+:root:not([data-theme="dark"]) .ctx-menu .menu-item:hover,
+:root:not([data-theme="dark"]) .ctx-menu .menu-item.selected { background: #F1F3F6; }
+
+/* Palette Ctrl+K */
+:root:not([data-theme="dark"]) .palette-card { background: #FFFFFF; border: 1px solid #EAE6DF; border-radius: 4px; box-shadow: 0 12px 36px rgba(20,20,19,.06), 0 2px 8px rgba(20,20,19,.03); }
+:root:not([data-theme="dark"]) .palette-row:hover,
+:root:not([data-theme="dark"]) .palette-row.selected { background: #F1F3F6; }
+:root:not([data-theme="dark"]) .palette-input::placeholder { color: #6E6D68; }
+
+/* Settings modal — two panels */
+:root:not([data-theme="dark"]) .settings-card { background: #FFFFFF; border-radius: 4px; box-shadow: 0 24px 64px rgba(20,20,19,.08), 0 4px 16px rgba(20,20,19,.04); border: 1px solid #EAE6DF; }
+:root:not([data-theme="dark"]) .settings-nav { background: #FCFBFA; border-right: 1px solid #EFECE6; padding: 36px 28px; }
+:root:not([data-theme="dark"]) .settings-tab { font-size: 16px; color: #6E6D68; padding: 0 0 18px; }
+:root:not([data-theme="dark"]) .settings-tab.active { font-style: italic; color: #141413; background: transparent; }
+:root:not([data-theme="dark"]) .settings-head h2 { font-size: 28px; font-style: italic; font-weight: 400; color: #141413; }
+:root:not([data-theme="dark"]) .set-row { border-bottom: 1px solid #EFECE6; font-size: 15px; color: #1C1B19; padding: 18px 0; }
+:root:not([data-theme="dark"]) .set-value { font-style: italic; color: #6E6D68; }
+:root:not([data-theme="dark"]) .set-row select { color: #1F2E4D; border: none; border-bottom: 1px solid #B9965B; padding-bottom: 3px; background: transparent; border-radius: 0; }
+:root:not([data-theme="dark"]) .check { width: 18px; height: 18px; border-radius: 2px; background: #1F2E4D; border: none; }
+:root:not([data-theme="dark"]) .check::after { border-color: #FFFFFF; }
+:root:not([data-theme="dark"]) .btn-ghost,
+:root:not([data-theme="dark"]) .real-mini-btn { color: #223556; background: none; border: none; font-size: 15px; font-weight: 400; text-decoration: none; padding: 0; }
+:root:not([data-theme="dark"]) .btn-ghost:hover,
+:root:not([data-theme="dark"]) .real-mini-btn:hover { text-decoration: underline; text-decoration-color: #B9965B; }
+
+/* Zen mode — l'app masque le chrome ; adaptation charte 6.4 : curseur navy,
+   zone de lecture 640 px (charte 5), interligne éditorial. */
+:root:not([data-theme="dark"]) .app.zen .editor-inner { max-width: 640px; }
+:root:not([data-theme="dark"]) .app.zen .doc-body { font-size: 21px; line-height: 1.55; caret-color: #223556; }
+:root:not([data-theme="dark"]) .app.zen .doc-title { caret-color: #223556; }
+
+/* Relecteur (right panel) */
+:root:not([data-theme="dark"]) .review-meta { font-size: 13px; font-style: italic; color: #6E6D68; margin-bottom: 8px; }
+:root:not([data-theme="dark"]) .review-text { font-size: 17px; line-height: 1.5; color: #223556; font-family: var(--font); font-weight: 400; }
+:root:not([data-theme="dark"]) .review-actions { display: flex; gap: 20px; margin-top: 16px; }
+:root:not([data-theme="dark"]) .text-link { font-size: 13px; color: #6E6D68; background: none; border: none; text-decoration: none; cursor: pointer; }
+
+/* Generic text buttons — blue navy, no background/border */
+:root:not([data-theme="dark"]) .trash-link,
+:root:not([data-theme="dark"]) .conn-retry,
+:root:not([data-theme="dark"]) .text-link,
+:root:not([data-theme="dark"]) .search-action,
+:root:not([data-theme="dark"]) .link-btn,
+:root:not([data-theme="dark"]) .btn-ghost,
+:root:not([data-theme="dark"]) .real-mini-btn { color: #223556 !important; background: none !important; border: none !important; font-weight: 400 !important; text-decoration: none !important; }
+:root:not([data-theme="dark"]) .trash-link:hover,
+:root:not([data-theme="dark"]) .conn-retry:hover,
+:root:not([data-theme="dark"]) .text-link:hover,
+:root:not([data-theme="dark"]) .search-action:hover,
+:root:not([data-theme="dark"]) .link-btn:hover,
+:root:not([data-theme="dark"]) .btn-ghost:hover,
+:root:not([data-theme="dark"]) .real-mini-btn:hover { text-decoration: underline !important; text-decoration-color: #B9965B !important; }
+
+/* Global: weight 400 and no uppercase on all visible text */
+:root:not([data-theme="dark"]) h1, :root:not([data-theme="dark"]) h2, :root:not([data-theme="dark"]) h3,
+:root:not([data-theme="dark"]) h4, :root:not([data-theme="dark"]) .brand-name,
+:root:not([data-theme="dark"]) .doc-title, :root:not([data-theme="dark"]) .doc-body,
+:root:not([data-theme="dark"]) .menu-group-label, :root:not([data-theme="dark"]) .menu-item,
+:root:not([data-theme="dark"]) .settings-tab, :root:not([data-theme="dark"]) .settings-head h2,
+:root:not([data-theme="dark"]) .set-row, :root:not([data-theme="dark"]) .review-text,
+:root:not([data-theme="dark"]) .review-meta, :root:not([data-theme="dark"]) .text-link,
+:root:not([data-theme="dark"]) .palette-row, :root:not([data-theme="dark"]) .ctx-menu .menu-item { font-weight: 400 !important; text-transform: none !important; }
+
+/* Override specific uppercase from style.css */
+:root:not([data-theme="dark"]) .eyebrow,
+:root:not([data-theme="dark"]) .search-results-head,
+:root:not([data-theme="dark"]) .sc-group-title,
+:root:not([data-theme="dark"]) .demo-label,
+:root:not([data-theme="dark"]) .lib-nav-label,
+:root:not([data-theme="dark"]) .version-selector label,
+:root:not([data-theme="dark"]) .platform { text-transform: none !important; font-weight: 400 !important; letter-spacing: 0.005em; }

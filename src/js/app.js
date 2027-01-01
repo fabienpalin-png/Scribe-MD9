@@ -5,6 +5,7 @@ import { APP_VERSION, APP_BUILD } from './version.js?v=9.0.0';
 import { normalizeWord, cleanWordToken, wordAtTextOffset, findDictionaryEntry, dictionarySynonyms, nearbyDictionaryWords } from './lexique-tools.js?v=9.0.5';
 import { normalizeComment, applyProposalToText, sortCommentsForReview } from './review-tools.js?v=9.0.5';
 import { computeStatistics } from './stats.js?v=9.0.5';
+import { initExportCenter, openExportDialog, openImportDialog, exportSelection } from './export-center.js?v=9.0.5';
 /* ============================================================
    ScribeMD 8 — maquette interactive (HTML/CSS/JS autonome)
    Priorité aux maquettes ; le texte sert de guide quand il ne
@@ -259,8 +260,8 @@ const INITIAL_LIB_ITEMS = [
 const COMMANDS = [
   { id: 'new-doc',       label: 'Nouveau document',                       meta: 'Ctrl N',       action: 'new-doc' },
   { id: 'save',          label: 'Enregistrer',                            meta: 'Ctrl S',       action: 'save' },
-  { id: 'export-docx',   label: 'Exporter en .docx',                                            action: 'export-docx' },
-  { id: 'export-md',     label: 'Exporter en .md',                                              action: 'export-md' },
+  { id: 'export',        label: 'Exporter…',                                                    action: 'export' },
+  { id: 'import',        label: 'Importer…',                                                    action: 'import' },
   { id: 'search-replace',label: 'Rechercher et remplacer',                meta: 'Ctrl F',       action: 'search-replace' },
   { id: 'analyse',       label: 'Analyse — statistiques et répétitions',  meta: 'Ctrl Maj A',   action: 'panel-analyse' },
   { id: 'relecture',     label: 'Relecture',                              meta: 'Ctrl Maj R',   action: 'panel-relecture' },
@@ -2571,10 +2572,7 @@ function moveSubmenu(docId, currentFolder) {
 }
 
 function exportSubmenu(docId) {
-  return [
-    { label: 'Markdown (.md)', action: 'export-md', payload: docId ? { docId } : {} },
-    { label: 'Word (.docx)', action: 'export-docx', payload: docId ? { docId } : {} }
-  ];
+  return [{ label: 'Exporter…', action: 'export', payload: docId ? { docId } : {} }];
 }
 
 function formatSubmenu() {
@@ -2601,7 +2599,7 @@ function ctxItems(kind, payload = {}) {
         { label: 'Dupliquer', action: 'duplicate-doc', payload: { docId } },
         { label: 'Déplacer vers', key: 'move', submenu: moveSubmenu(docId, d.folder) },
         { label: 'Nouveau dossier', action: 'new-folder' },
-        { label: 'Exporter', key: 'export', submenu: exportSubmenu(docId) },
+        { label: 'Exporter…', action: 'export', payload: { docId } },
         { label: 'Lien de relecture public', action: 'review-link', payload: { docId } },
         { label: 'Historique', action: 'open-history-doc', payload: { docId } },
         { sep: true },
@@ -2620,10 +2618,7 @@ function ctxItems(kind, payload = {}) {
         { label: 'Renommer', shortcut: scLabel('rename'), action: 'rename-folder', payload: { folderId } },
         { label: 'Déplacer vers', key: 'move', submenu: moveFolders },
         { label: 'Tout replier', action: 'collapse-all' },
-        { label: 'Exporter', key: 'export', submenu: [
-          { label: 'Markdown (.md)', action: 'export-md', payload: { folderId } },
-          { label: 'Word (.docx)', action: 'export-docx', payload: { folderId } }
-        ] },
+        { label: 'Exporter…', action: 'export', payload: { folderId } },
         { label: 'Supprimer', shortcut: scLabel('trash'), action: 'delete-folder', payload: { folderId } }
       ];
     }
@@ -2775,7 +2770,7 @@ function mainMenuGroups() {
       { label: 'Nouveau document', shortcut: scLabel('new-doc'), action: 'new-doc' },
       { label: 'Nouveau dossier', action: 'new-folder' },
       { label: 'Importer', action: 'import' },
-      { label: 'Exporter .md ou .docx', action: 'export' },
+      { label: 'Exporter…', action: 'export' },
       { label: 'Enregistrer', shortcut: scLabel('save'), action: 'save' },
       { label: 'Corbeille (' + state.trash.length + ')', action: 'trash' },
       { label: 'Historique', action: 'history' }
@@ -2819,7 +2814,7 @@ function positionMainMenu() {
   const pop = menuPopover;
   const menu = pop.querySelector('.main-menu');
   if (!menu) return;
-  if (state.size === 'small') { pop.style.left = ''; pop.style.right = ''; pop.style.top = ''; pop.style.bottom = ''; return; }
+  if (state.size === 'small') { pop.style.left = ''; pop.style.right = ''; pop.style.top = ''; pop.style.bottom = ''; menu.style.maxHeight = ''; return; }
   const appRect = app.getBoundingClientRect();
   const btnRect = menuBtn.getBoundingClientRect();
   const w = menu.offsetWidth || 326;
@@ -2828,6 +2823,15 @@ function positionMainMenu() {
   const top = clamp(btnRect.bottom - appRect.top + 6, 8, Math.max(8, appRect.height - h - 8));
   pop.style.left = left + 'px';
   pop.style.top = top + 'px';
+  // Limiter la hauteur du menu à l'espace disponible pour qu'il défile
+  // (quand un sous-menu s'ouvre en dessous sur iPad/tablette notamment).
+  menu.style.maxHeight = Math.max(140, Math.floor(appRect.height - top - 8)) + 'px';
+
+  // Si un sous-menu ouvert à droite dépasserait le bord de l'écran
+  // (tablette iPad paysage inclus), on l'ouvre en dessous à la place.
+  const submenuWidth = 176;
+  const submenuRight = left + w + submenuWidth;
+  pop.classList.toggle('submenu-below', submenuRight > appRect.right - 8);
 }
 
 function closeMainMenu() {
@@ -2942,8 +2946,7 @@ function sheetForContext(kind, payload = {}) {
         { label: 'Plus', submenu: [
           { label: 'Dupliquer', action: 'duplicate-doc', payload: { docId } },
           { label: 'Historique', action: 'open-history-doc', payload: { docId } },
-          { label: 'Exporter en .md', action: 'export-md', payload: { docId } },
-          { label: 'Exporter en .docx', action: 'export-docx', payload: { docId } },
+          { label: 'Exporter…', action: 'export', payload: { docId } },
           { label: 'Nouveau dossier', action: 'new-folder' }
         ] },
         { label: 'Mettre à la corbeille', action: 'trash-doc', payload: { docId } }
@@ -3531,8 +3534,10 @@ function runAction(action, payload = {}) {
       break;
     }
     case 'save': flushRealSave().then(function(){ showToast('Enregistré en local'); }).catch(function(){}); break;
-    case 'import': importFile(); break;
-    case 'export': closeAllTransient(); openPalette('exp'); break;
+    case 'import': openImportDialog(); break;
+    case 'export': closeAllTransient(); openExportDialog(payload || {}); break;
+    case 'export-txt': exportSelection({ docId: payload.docId, folderId: payload.folderId, format: 'txt', includeImages: false }); break;
+    case 'export-json': exportSelection({ docId: payload.docId, folderId: payload.folderId, format: 'json', includeImages: true }); break;
     case 'export-md': exportRealDoc(payload.docId, payload.folderId, 'md'); break;
     case 'export-docx': exportRealDoc(payload.docId, payload.folderId, 'docx'); break;
     case 'export-html': exportRealDoc(payload.docId, payload.folderId, 'html'); break;
@@ -4984,7 +4989,7 @@ function handleConfiguredShortcut(id, e) {
     case 'new-folder': runAction('new-folder'); return true;
     case 'open': openPalette(''); return true;
     case 'save': runAction('save'); return true;
-    case 'export': closeAllTransient(); openPalette('exp'); return true;
+    case 'export': closeAllTransient(); openExportDialog({}); return true;
     case 'rename': {
       if (formField) return false;
       if (state.ctx && state.ctx.kind === 'document') { const docId = state.ctx.payload.docId; closeContextMenu(); renameDoc(docId); return true; }
@@ -6204,31 +6209,7 @@ async function annotateHistoryVersion(id) {
   renderHistorySidebar();
 }
 async function importFile() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.md,.markdown,.txt,.docx,.odt,.rtf,.html,.htm,.epub,.tex,text/markdown,text/plain';
-  input.addEventListener('change', async function () {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    try {
-      const ext = (file.name.split('.').pop() || '').toLowerCase();
-      let parsed;
-      if (['md', 'markdown', 'txt'].includes(ext)) {
-        const text = await file.text();
-        const p = realParseMarkdown(text);
-        parsed = { title: p.title === 'Sans titre' ? file.name.replace(/\.[^.]+$/, '') : p.title, markdown: stripTitleLine(text) || text.replace(/^#\s+[^\n]*\n?/, '') };
-      } else {
-        const buf = await file.arrayBuffer();
-        parsed = await importDocument(file.name, buf);
-      }
-      const id = addDoc(parsed.title || file.name.replace(/\.[^.]+$/, '') || 'Document importé', null, realParseMarkdown('# ' + (parsed.title || 'Document') + '\n\n' + (parsed.markdown || '')).html);
-      state.docId = id; state.view = 'text'; state.panel = null; state.scenario = 'base';
-      renderAll();
-      flushRealSave().catch(function () {});
-      showToast('Importé : ' + file.name);
-    } catch (e) { showToast('Import impossible : ' + (e && e.message ? e.message : e)); }
-  });
-  input.click();
+  openImportDialog();
 }
 function currentRealMarkdown() {
   const d = state.docs[state.docId];
@@ -6284,17 +6265,7 @@ async function exportRealDoc(docId, folderId, format) {
 }
 async function downloadMd(docId) { await exportRealDoc(docId, null, 'md'); }
 function exportSubmenu(docId) {
-  const p = docId ? { docId } : {};
-  return [
-    { label: 'Markdown (.md)', action: 'export-md', payload: p },
-    { label: 'Word (.docx)', action: 'export-docx', payload: p },
-    { label: 'HTML (.html)', action: 'export-html', payload: p },
-    { label: 'OpenDocument (.odt)', action: 'export-odt', payload: p },
-    { label: 'RTF (.rtf)', action: 'export-rtf', payload: p },
-    { label: 'PDF (.pdf)', action: 'export-pdf', payload: p },
-    { label: 'LaTeX (.tex)', action: 'export-tex', payload: p },
-    { label: 'EPUB (.epub)', action: 'export-epub', payload: p }
-  ];
+  return [{ label: 'Exporter…', action: 'export', payload: docId ? { docId } : {} }];
 }
 
 /* ---------- Réglages réels ---------- */
@@ -6311,7 +6282,7 @@ async function loadRealSettings() {
     state.realAccent = await storage.getSetting('ui_accent', 'Encre');
     state.realDensity = await storage.getSetting('ui_density', 'Confortable');
     state.realSidecar = (await storage.getSetting('sidecarComments', 'true')) !== 'false';
-    state.realExport = await storage.getSetting('exportFormat', '.md et .docx');
+    state.realExport = await storage.getSetting('exportFormat', '.docx');
     state.realTheme = await storage.getSetting('ui_theme', localStorage.getItem(THEME_KEY) || 'light');
     state.autoRetract = (await storage.getSetting('ui_auto_retract', 'true')) !== 'false';
     state.autosave = state.autosave !== false;
@@ -6329,7 +6300,9 @@ function applyRealSettings() {
   setVal('setWidth', state.realWidth || 680);
   setVal('setAccent', state.realAccent || 'Encre');
   setVal('setDensity', state.realDensity || 'Confortable');
-  setVal('setExport', state.realExport || '.md et .docx');
+  const expValue = state.realExport && state.realExport.indexOf('.md') < 0 ? state.realExport : '.docx';
+  state.realExport = expValue;
+  setVal('setExport', expValue);
   setChk('setSpell', state.spell !== false);
   setChk('setTypewriter', !!state.typewriter);
   setChk('setAutosave', state.autosave !== false);
@@ -6644,6 +6617,11 @@ function renderReviewPanelReal() {
   reviewList.innerHTML = (flagsHtml + cardsHtml) || '<div class="review-card"><div class="review-meta">Aucun commentaire</div><p class="review-text">Sélectionnez un passage puis clic droit → « Commenter », « Suggérer une modification » ou « Surligner à revoir ».</p></div>';
   const foot = document.querySelector('.review-foot');
   if (foot) foot.innerHTML = 'Commentaires enregistrés dans l’application. Lien public de relecture : clic droit sur le document → « Lien de relecture public » (lecture seule, le relecteur ajoute des commentaires).';
+  if (reviewHead) {
+    reviewHead.innerHTML = '<button type="button" class="text-link" id="reviewShareLinkBtn">Lien de partage relecture</button> · Relecture : ' + open + ' commentaire' + (open > 1 ? 's' : '') + ' en attente, ' + sorted.length + ' au total, ' + realReviewFlags.length + ' surlignage' + (realReviewFlags.length > 1 ? 's' : '');
+    const btn = document.getElementById('reviewShareLinkBtn');
+    if (btn) btn.addEventListener('click', function () { openRealReviewLinkDialog(state.docId); });
+  }
   applyDocReviewHighlights();
 }
 async function addRealComment(quote, message, author, source, proposal) {
@@ -6704,11 +6682,57 @@ async function realReviewApi(action, payload) {
   return data;
 }
 function realReviewLinks() { try { return JSON.parse(localStorage.getItem('scribemd_review_links_v1') || '{}') || {}; } catch (e) { return {}; } }
-function realSaveReviewLink(docId, entry) { const all = realReviewLinks(); all[docId] = entry; try { localStorage.setItem('scribemd_review_links_v1', JSON.stringify(all)); } catch (e) {} }
-function realEncodeReviewLink(payload) {
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
-  let binary = ''; bytes.forEach(function (b) { binary += String.fromCharCode(b); });
-  return new URL('review.html', window.location.href).href + '#data=' + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let realReviewDialogCtx = null;
+function realSaveReviewLink(docId, entry) { const all = realReviewLinks(); if (!all[docId]) all[docId] = []; all[docId].push(entry); try { localStorage.setItem('scribemd_review_links_v1', JSON.stringify(all)); } catch (e) {} }
+async function removeLink(url, type) {
+  const all = realReviewLinks();
+  let target = null;
+  for (const docId in all) {
+    const entries = all[docId];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (entry.url === url && entry.hosted) { target = entry; break; }
+    }
+  }
+  if (target && target.hosted && target.token) {
+    try {
+      await realReviewApi('revoke', { token: target.token });
+    } catch (e) {
+      showToast('Révocation impossible sur le serveur : ' + ((e && e.message) || 'erreur') + '.');
+      return;
+    }
+    target.closed = true;
+  } else if (target) {
+    target.closed = true;
+  }
+  try { localStorage.setItem('scribemd_review_links_v1', JSON.stringify(all)); } catch (e) {}
+  if (realReviewDialogCtx) realReviewDialogCtx.loadDialog();
+  showToast('Lien révoqué.');
+}
+async function renewLink(url, type) {
+  const all = realReviewLinks();
+  let target = null;
+  for (const docId in all) {
+    const entries = all[docId];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (entry.url === url && entry.closed) { target = entry; break; }
+    }
+  }
+  if (target && target.hosted && target.token) {
+    try {
+      await realReviewApi('renew', { token: target.token });
+    } catch (e) {
+      showToast('Réouverture impossible sur le serveur : ' + ((e && e.message) || 'erreur') + '.');
+      return;
+    }
+    target.closed = false;
+  } else if (target) {
+    target.closed = false;
+  }
+  try { localStorage.setItem('scribemd_review_links_v1', JSON.stringify(all)); } catch (e) {}
+  if (realReviewDialogCtx) realReviewDialogCtx.loadDialog();
+  showToast('Lien réouvert.');
 }
 async function openRealReviewLinkDialog(docId) {
   const id = docId || state.docId;
@@ -6716,45 +6740,84 @@ async function openRealReviewLinkDialog(docId) {
   if (!d) return;
   await flushRealSave().catch(function () {});
   const links = realReviewLinks();
-  let entry = links[id] || null;
-  if (!entry) {
-    const reviewer = await realPrompt('Lien public de relecture', 'Nom du relecteur (lecture seule, il peut ajouter des commentaires) :', '', 'Créer le lien');
-    if (reviewer === null) return;
-    const name = String(reviewer).trim() || 'Lecteur';
-    const payload = { app: 'ScribeMD 9', type: 'review', version: 3, docId: id, title: d.title || 'Sans titre', reviewer: name, createdAt: Date.now(), markdown: d.markdown || '', images: {}, comments: [] };
-    let url = '';
-    let hosted = false;
-    try {
-      const data = await realReviewApi('create', payload);
-      if (data && data.url) { url = data.url; hosted = true; entry = { hosted: true, token: data.token || '', url: url, reviewer: name, createdAt: Date.now(), closed: false }; }
-    } catch (e) { /* repli autonome */ }
-    if (!url) { url = realEncodeReviewLink(payload); entry = { hosted: false, token: '', url: url, reviewer: name, createdAt: Date.now(), closed: false }; }
-    realSaveReviewLink(id, entry);
-  }
+  const entries = Array.isArray(links[id]) ? links[id] : [];
   const layer = document.createElement('div');
   layer.className = 'overlay warm-overlay real-modal-overlay';
-  layer.innerHTML = '<div class="real-modal-card real-link-card" role="dialog" aria-modal="true"><h2>Lien public de relecture</h2>' +
-    '<p class="real-modal-msg">Le relecteur lit « ' + esc(d.title || 'Sans titre') + ' » sans pouvoir le modifier et ajoute des commentaires' + (entry.hosted ? ', récupérés automatiquement ici.' : ' (lien autonome).') + '</p>' +
-    '<input class="real-modal-input" type="text" readonly value="' + esc(entry.url) + '">' +
-    '<p class="real-modal-msg" data-rl-status></p>' +
-    '<div class="real-modal-actions"><button type="button" class="btn-ghost" data-rl-copy>Copier le lien</button><button type="button" class="btn-ghost" data-rl-open>Ouvrir</button><button type="button" class="btn-primary" data-rl-close>Fermer</button></div></div>';
+  const card = '<div class="real-modal-card real-link-card" role="dialog" aria-modal="true"><h2>Lien de partage de relecture</h2><p class="real-modal-msg">Créez un lien : le relecteur le recevra par e-mail avec un message de votre choix (modifiable avant envoi). Chaque lien peut ensuite être révoqué ou renouvelé.</p>' +
+    '<div class="rl-list"></div>' +
+    '<div class="rl-email-field"><label for="rl-new-email">Email du nouveau relecteur</label><input type="email" id="rl-new-email" class="rl-new-email" placeholder="relecteur@exemple.com" aria-label="Email du nouveau relecteur"></div>' +
+    '<div class="real-modal-actions"><button type="button" class="btn-ghost" data-rl-new>Nouveau lien</button><button type="button" class="btn-ghost" data-rl-close>Fermer</button></div>' +
+    '</div>';
+  layer.innerHTML = card;
   document.body.appendChild(layer);
-  const input = layer.querySelector('.real-modal-input');
-  const status = layer.querySelector('[data-rl-status]');
-  layer.querySelector('[data-rl-copy]').addEventListener('click', async function () {
-    try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(entry.url); else { input.select(); document.execCommand('copy'); } status.textContent = 'Lien copié dans le presse-papiers.'; }
-    catch (e) { input.select(); status.textContent = 'Sélectionnez le lien puis copiez-le (Ctrl+C).'; }
+  const listEl = layer.querySelector('.rl-list');
+  const statusEl = layer.querySelector('.real-modal-msg');
+  layer.querySelector('[data-rl-new]').addEventListener('click', async function () {
+    const emailInput = layer.querySelector('.rl-new-email');
+    const email = emailInput ? String(emailInput.value || '').trim() : '';
+    if (!email) {
+      statusEl.textContent = 'Indiquez l\u2019e-mail du relecteur.';
+      if (emailInput) emailInput.focus();
+      return;
+    }
+    const name = await realPrompt('Lien public de relecture', 'Nom du relecteur (lecture seule, il peut ajouter des commentaires) :', '', 'Créer le lien');
+    if (name === null) return;
+    const entryName = String(name).trim() || 'Lecteur';
+    const message = await realPrompt('Envoi par e-mail', 'Message qui accompagnera le lien (modifiable) :', 'Bonjour, voici un lien pour relire le document « ' + (d.title || 'Sans titre') + ' ».', 'Envoyer le lien');
+    if (message === null) return;
+    const payload = { app: 'ScribeMD 9', type: 'review', version: 3, docId: id, title: d.title || 'Sans titre', reviewer: entryName, reviewer_email: email, email_message: String(message).trim(), send_email: true, createdAt: Date.now(), markdown: d.markdown || '', images: {}, comments: [] };
+    try {
+      const data = await realReviewApi('create', payload);
+      if (data && data.url) {
+        entries.push({ hosted: true, token: data.token || '', url: data.url, reviewer: entryName, reviewerEmail: email, createdAt: Date.now(), closed: false });
+        await realSaveReviewLink(id, entries[entries.length - 1]);
+        await syncRealReviewComments(id, true);
+        await renderReviewPanelReal();
+        await loadRealState(null);
+        statusEl.textContent = data.email_sent
+          ? 'Lien créé et envoyé à ' + email + '.'
+          : 'Lien créé, mais l\u2019envoi par e-mail a échoué' + (data.email_error ? ' : ' + data.email_error : '') + '.';
+      }
+    } catch (e) {
+      statusEl.textContent = 'Création impossible : ' + ((e && e.message) || 'erreur') + '. Le lien n\u2019est pas créé.';
+    }
+    loadDialog();
   });
-  layer.querySelector('[data-rl-open]').addEventListener('click', function () { window.open(entry.url, '_blank', 'noopener'); });
   layer.querySelector('[data-rl-close]').addEventListener('click', function () { layer.remove(); });
-  layer.addEventListener('mousedown', function (e) { if (e.target === layer) layer.remove(); });
-  setTimeout(function () { input.focus(); input.select(); }, 20);
-  if (entry.hosted) syncRealReviewComments(id, true).catch(function () {});
+  function loadDialog() {
+    listEl.innerHTML = entries.map(function (entry) {
+      const isHosted = entry.hosted && entry.token;
+      return '<div class="rl-entry' + (entry.closed ? ' is-closed' : '') + '"' +
+        '<span class="rl-reviewer">' + esc(entry.reviewer || 'Lecteur') + '</span>' +
+        '<span class="rl-email">' + esc(entry.reviewerEmail || '') + '</span>' +
+        '<span class="rl-status">' + (isHosted ? 'Hébergé' : 'Autonome') + '</span>' +
+        '<div class="rl-actions">' +
+          (entry.closed ? '<button type="button" class="btn-ghost rl-renew" data-rl-renew="' + esc(entry.url) + '">Renouveler</button>' : '<button type="button" class="btn-danger rl-revoke" data-rl-revoke="' + esc(entry.url) + '">Révoquer</button>') +
+          (entry.hosted && entry.url ? '<button type="button" class="btn-ghost rl-open" data-rl-open="' + esc(entry.url) + '">Ouvrir</button>' : '') +
+        '</div>' +
+        '</div>';
+    });
+    listEl.querySelectorAll('[data-rl-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () { window.open(btn.dataset.rlOpen || '', '_blank', 'noopener'); });
+    });
+    listEl.querySelectorAll('[data-rl-revoke]').forEach(function (btn) {
+      btn.addEventListener('click', function () { removeLink(btn.dataset.rlRevoke, 'rl-revoke'); });
+    });
+    listEl.querySelectorAll('[data-rl-renew]').forEach(function (btn) {
+      btn.addEventListener('click', function () { renewLink(btn.dataset.rlRenew, 'rl-renew'); });
+    });
+  }
+  if (entries.some(function (e) { return e.hosted; })) {
+    await syncRealReviewComments(id, false);
+  }
+  loadDialog();
+  realReviewDialogCtx = { loadDialog: loadDialog };
 }
 async function syncRealReviewComments(docId, force) {
   const links = realReviewLinks();
-  const entry = links[docId];
-  if (!entry || !entry.hosted || !entry.token || !realReviewCfg().token) return;
+  const entries = Array.isArray(links[docId]) ? links[docId] : [];
+  const entry = entries.find(function (e) { return e.hosted && e.token; });
+  if (!entry || !realReviewCfg().token) return;
   let data;
   try { data = await realReviewApi('comments', { token: entry.token }); } catch (e) { return; }
   if (!data || !Array.isArray(data.comments)) return;
@@ -7102,6 +7165,23 @@ function initRealCloudUi() {
   window.addEventListener('online', function () { setConn('sync'); });
   window.addEventListener('offline', function () { setConn('offline'); });
 }
+initExportCenter({
+  getState: function () { return state; },
+  showToast: showToast,
+  realDownloadBlob: realDownloadBlob,
+  currentMarkdown: currentRealMarkdown,
+  flushSave: flushRealSave,
+  reloadState: reloadRealState,
+  renderAll: renderAll,
+  parseMarkdown: realParseMarkdown,
+  addDoc: addDoc,
+  normPath: normPath,
+  afterImport: function (id) {
+    state.docId = id; state.view = 'text'; state.panel = null; state.scenario = 'base';
+    renderAll();
+    flushRealSave().catch(function () {});
+  }
+});
 initRealCloudUi();
 
 })();

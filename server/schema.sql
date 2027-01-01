@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS md8_reviews (
   markdown LONGTEXT NULL,
   images LONGTEXT NULL,
   reviewer VARCHAR(120) NOT NULL DEFAULT '',
+  reviewer_email VARCHAR(190) NOT NULL DEFAULT '',
   created_at DATETIME NOT NULL,
   expires_at DATETIME NULL,
   closed_at DATETIME NULL,

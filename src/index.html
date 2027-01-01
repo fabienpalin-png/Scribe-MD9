@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ScribeMD 9</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css?v=9.0.5">
+<link rel="stylesheet" href="style.css?v=9.0.6">
+<link rel="stylesheet" href="charte.css?v=9.0.1">
 </head>
 <body>
 
@@ -386,7 +387,7 @@
           <div class="settings-pane" data-spanel="fichiers" hidden>
             <div class="set-row"><label>Dossier local</label><span class="set-value">…\Documents\ScribeMD 9</span></div>
             <div class="set-row"><label for="setSidecar">Commentaires à côté du .md</label><input class="check" id="setSidecar" type="checkbox" checked></div>
-            <div class="set-row"><label for="setExport">Format d’export proposé</label><select id="setExport"><option>.md et .docx</option><option>.docx</option><option>.md</option></select></div>
+            <div class="set-row"><label for="setExport">Format d’export proposé</label><select id="setExport"><option>.docx</option><option>.odt</option><option>.pdf</option><option>.html</option><option>.rtf</option><option>.txt</option><option>.epub</option><option>.tex</option><option>.json</option></select></div>
             <p class="settings-note">Chaque document est un fichier <code>.md</code> ; ses commentaires vivent dans <code>.comments.json</code>.</p>
             <div class="set-row"><label>Données de l’application</label><span class="set-value real-inline-actions"><button type="button" class="btn-ghost real-mini-btn" id="real-export-all">Exporter (JSON)</button><button type="button" class="btn-ghost real-mini-btn" id="real-import-all">Restaurer un export</button></span></div>
             <p class="settings-note" id="real-data-status"></p>
@@ -503,6 +504,6 @@
   <div class="tactile-cards" id="tactileCards"></div>
 </div>
 
-<script type="module" src="js/app.js?v=9.0.5"></script>
+<script type="module" src="js/app.js?v=9.0.6"></script>
 </body>
 </html>

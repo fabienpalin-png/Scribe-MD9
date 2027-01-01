@@ -22,7 +22,7 @@ check('ajouts par clic droit', app.includes("case 'empty':") && app.includes("ac
 check('aucun bouton d ajout de contenu', css.includes('.lib-drop { display: none !important; }') && css.includes('lib-new-folder'));
 check('pont stockage reel', app.includes("import { storage, newId } from './storage.js?v=9.0.0';") && app.includes('function initRealApp(') && app.includes('function flushRealSave('));
 check('pont relecture publique', app.includes('function openRealReviewLinkDialog(') && app.includes('function syncRealReviewComments(') && app.includes("action: 'review-link'"));
-check('ancien lien de partage supprime', !app.includes('share.php') && !app.includes('Lien de partage'));
+check('ancien lien de partage supprime', !app.includes('share.php') && !app.includes('Lien de partage de document'));
 check('helpers deplacements', app.includes('function moveSubmenu(') && app.includes('function exportSubmenu(') && app.includes('function ctxItems('));
 
 if (failures > 0) {

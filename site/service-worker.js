@@ -4,9 +4,13 @@ const PRECACHED_URLS = [
   './',
   './index.html',
   './fonctions.html',
-  './style.css?v=9.0.0',
-  './config.js?v=9.0.0',
-  './site.js?v=9.0.0'
+  './style.css?v=9.0.1',
+  './config.js?v=9.0.1',
+  './site.js?v=9.0.1',
+  './fonts/cormorant-garamond-400.woff2',
+  './fonts/cormorant-garamond-italic.woff2',
+  './fonts/newsreader-400.woff2',
+  './fonts/newsreader-italic.woff2'
 ];
 
 self.addEventListener('install', function (event) {

@@ -54,6 +54,13 @@ if ($action === 'create') {
         $reviewer = 'Lecteur';
     }
     $reviewer = substr($reviewer, 0, 120);
+    $reviewerEmail = '';
+    if (isset($body['reviewer_email']) && is_string($body['reviewer_email'])) {
+        $candidate = trim($body['reviewer_email']);
+        if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_EMAIL)) {
+            $reviewerEmail = substr($candidate, 0, 190);
+        }
+    }
     $cleanImages = rev_clean_images($body['images'] ?? []);
     $imagesJson = json_encode($cleanImages, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($imagesJson === false || strlen($imagesJson) > 32 * 1024 * 1024) {
@@ -69,8 +76,8 @@ if ($action === 'create') {
         $token = bin2hex(random_bytes(16));
         $expires = date('Y-m-d H:i:s', time() + $expiresDays * 86400);
         $pdo->beginTransaction();
-        $ins = $pdo->prepare('INSERT INTO md8_reviews (token, user_id, doc_id, title, markdown, images, reviewer, created_at, expires_at, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?, NULL)');
-        $ins->execute([$token, (int) $user['id'], $docId, $title, $markdown, $imagesJson, $reviewer, $expires]);
+        $ins = $pdo->prepare('INSERT INTO md8_reviews (token, user_id, doc_id, title, markdown, images, reviewer, reviewer_email, created_at, expires_at, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, NULL)');
+        $ins->execute([$token, (int) $user['id'], $docId, $title, $markdown, $imagesJson, $reviewer, $reviewerEmail, $expires]);
         $reviewId = (int) $pdo->lastInsertId();
         $insComment = $pdo->prepare('INSERT INTO md8_review_comments (review_id, author, quote, message, proposal, resolved, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())');
         foreach (array_slice($comments, 0, 200) as $comment) {
@@ -91,12 +98,28 @@ if ($action === 'create') {
             ]);
         }
         $pdo->commit();
-        md8_audit($pdo, (string) $user['email'], 'review.create', 'review:' . $reviewId, $title . ' pour ' . $reviewer);
+        $reviewUrl = rev_api_base_url() . '/review.php?t=' . $token;
+        $emailSent = false;
+        $emailError = '';
+        if ($reviewerEmail !== '' && !empty($body['send_email'])) {
+            $subject = 'Relecture : ' . $title;
+            $mailText = trim((string) ($body['email_message'] ?? ''));
+            if ($mailText === '') {
+                $mailText = 'Bonjour, un lien de relecture vous a été envoyé pour le document « ' . $title . ' ».';
+            }
+            $mailText .= "\n\n" . $reviewUrl . "\n\nCe lien est valable jusqu'au " . date('d/m/Y', strtotime($expires)) . '.';
+            [$okMail, $mailMsg] = md8_send_mail($reviewerEmail, $subject, $mailText);
+            $emailSent = $okMail;
+            $emailError = $mailMsg;
+        }
+        md8_audit($pdo, (string) $user['email'], 'review.create', 'review:' . $reviewId, $title . ' pour ' . $reviewer . ($reviewerEmail !== '' ? ' <' . $reviewerEmail . '>' : ''));
         md8_json_response(200, [
             'ok' => true,
             'token' => $token,
-            'url' => rev_api_base_url() . '/review.php?t=' . $token,
+            'url' => $reviewUrl,
             'expires_at' => $expires,
+            'email_sent' => $emailSent,
+            'email_error' => $emailError,
         ]);
     } catch (Throwable $e) {
         if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
@@ -206,6 +229,63 @@ if ($action === 'comments') {
     } catch (Throwable $e) {
         error_log('MD8 review comments error: ' . $e->getMessage());
         md8_json_response(500, ['ok' => false, 'error' => 'Lecture des commentaires impossible.']);
+    }
+}
+
+if ($action === 'list') {
+    $docId = trim((string) ($body['doc_id'] ?? ''));
+    try {
+        $pdo = md8_db();
+        md8_migrate_schema($pdo);
+        if ($docId !== '') {
+            $stmt = $pdo->prepare('SELECT id, token, doc_id, title, reviewer, reviewer_email, created_at, expires_at, closed_at FROM md8_reviews WHERE user_id = ? AND doc_id = ? ORDER BY created_at DESC');
+            $stmt->execute([(int) $user['id'], $docId]);
+        } else {
+            $stmt = $pdo->prepare('SELECT id, token, doc_id, title, reviewer, reviewer_email, created_at, expires_at, closed_at FROM md8_reviews WHERE user_id = ? ORDER BY created_at DESC');
+            $stmt->execute([(int) $user['id']]);
+        }
+        $reviews = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $reviews[] = [
+                'id' => (int) $row['id'],
+                'token' => (string) $row['token'],
+                'docId' => (string) $row['doc_id'],
+                'title' => (string) $row['title'],
+                'reviewer' => (string) $row['reviewer'],
+                'reviewerEmail' => (string) $row['reviewer_email'],
+                'createdAt' => strtotime((string) $row['created_at']),
+                'expiresAt' => $row['expires_at'] ? strtotime((string) $row['expires_at']) : null,
+                'closed' => $row['closed_at'] !== null,
+            ];
+        }
+        md8_json_response(200, ['ok' => true, 'reviews' => $reviews]);
+    } catch (Throwable $e) {
+        error_log('MD8 review list error: ' . $e->getMessage());
+        md8_json_response(500, ['ok' => false, 'error' => 'Erreur serveur.']);
+    }
+}
+
+if ($action === 'revoke') {
+    try {
+        $stmt = $pdo->prepare('UPDATE md8_reviews SET closed_at = NOW() WHERE token = ? AND user_id = ? AND closed_at IS NULL');
+        $stmt->execute([$token, (int) $user['id']]);
+        md8_audit($pdo, (string) $user['email'], 'review.revoke', 'review:' . $token, '');
+        md8_json_response(200, ['ok' => true, 'closed' => true]);
+    } catch (Throwable $e) {
+        error_log('MD8 review revoke error: ' . $e->getMessage());
+        md8_json_response(500, ['ok' => false, 'error' => 'Erreur serveur.']);
+    }
+}
+
+if ($action === 'renew') {
+    try {
+        $stmt = $pdo->prepare('UPDATE md8_reviews SET closed_at = NULL WHERE token = ? AND user_id = ?');
+        $stmt->execute([$token, (int) $user['id']]);
+        md8_audit($pdo, (string) $user['email'], 'review.renew', 'review:' . $token, '');
+        md8_json_response(200, ['ok' => true, 'closed' => false]);
+    } catch (Throwable $e) {
+        error_log('MD8 review renew error: ' . $e->getMessage());
+        md8_json_response(500, ['ok' => false, 'error' => 'Erreur serveur.']);
     }
 }
 
