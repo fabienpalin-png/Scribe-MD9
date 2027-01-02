@@ -2829,21 +2829,19 @@ function mainMenuGroups() {
       { label: 'Mini-site', action: 'link-mini-site' }, { label: 'Mise à jour', action: 'pref-apropos' }
     ] }
   ];
-  return { left: left, right: right };
+  return left.concat(right);
 }
 
 function renderMainMenu() {
-  const groups = mainMenuGroups();
-  const colHtml = (list) => list.map((g) => {
+  // Menu principal en une seule colonne : le contenu se lit dans le
+  // panneau de droite, comme les panneaux analyse/relecture.
+  const html = mainMenuGroups().map((g) => {
     if (g.sep) return '<div class="menu-sep"></div>';
     if (g.submenu) return menuItemsHtml([g]);
     if (g.action && !g.items) return menuItemsHtml([g]);
     return '<div class="menu-group-label">' + esc(g.label) + '</div>' + menuItemsHtml(g.items || []);
   }).join('');
-  menuPopover.innerHTML = '<div class="menu main-menu" role="menu" aria-label="Menu principal">' +
-    '<div class="menu-col menu-col-left">' + colHtml(groups.left) + '</div>' +
-    '<div class="menu-col menu-col-right">' + colHtml(groups.right) + '</div>' +
-    '</div>';
+  menuPopover.innerHTML = '<div class="menu main-menu" role="menu" aria-label="Menu principal">' + html + '</div>';
 }
 
 function openMainMenu() {
@@ -2863,7 +2861,7 @@ function positionMainMenu() {
   if (state.size === 'small') { pop.style.left = ''; pop.style.right = ''; pop.style.top = ''; pop.style.bottom = ''; menu.style.maxHeight = ''; return; }
   const appRect = app.getBoundingClientRect();
   const btnRect = menuBtn.getBoundingClientRect();
-  const w = menu.offsetWidth || 680;
+  const w = menu.offsetWidth || 380;
   const h = menu.offsetHeight || 520;
   const left = clamp(btnRect.right - appRect.left - w - 4, 8, appRect.width - w - 8);
   const top = clamp(btnRect.bottom - appRect.top + 6, 8, Math.max(8, appRect.height - h - 8));
